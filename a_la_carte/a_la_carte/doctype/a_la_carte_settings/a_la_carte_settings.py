@@ -38,6 +38,7 @@ class ALaCarteSettings(Document):
 		return with_dependents({row.feature for row in self.features if not row.enabled})
 
 	def set_enabled(self, feature: str, enabled: bool):
+		self.sync_feature_rows()
 		row = next((row for row in self.features if row.feature == feature), None)
 		if not row:
 			frappe.throw(_("{0} is not a feature of À la carte.").format(frappe.bold(feature)))

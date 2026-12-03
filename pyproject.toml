@@ -3,7 +3,7 @@ name = "a_la_carte"
 authors = [
     { name = "Antoine Maas", email = "antoine.maas@gmail.com"}
 ]
-description = "Pick the parts of Dokos a company uses, hide the rest, and bring them back at any time"
+description = "Pick the parts of ERPNext a company uses, hide the rest, and bring them back at any time"
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]

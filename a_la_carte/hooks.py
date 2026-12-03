@@ -1,7 +1,7 @@
 app_name = "a_la_carte"
 app_title = "À la carte"
 app_publisher = "Antoine Maas"
-app_description = "Pick the parts of Dokos a company uses, hide the rest, and bring them back at any time"
+app_description = "Pick the parts of ERPNext a company uses, hide the rest, and bring them back at any time"
 app_email = "antoine.maas@gmail.com"
 app_license = "agpl-3.0"
 

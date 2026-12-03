@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-03 12:00:00.000000",
- "description": "Pick the parts of Dokos this company uses. Nothing is deleted: turn a feature back on and everything reappears.",
+ "description": "Pick the parts of ERPNext this company uses. Nothing is deleted: turn a feature back on and everything reappears.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [

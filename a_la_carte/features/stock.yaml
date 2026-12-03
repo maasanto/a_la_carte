@@ -1,0 +1,69 @@
+title: Stock
+description: Warehouses, stock levels, deliveries and goods receipts. Turn it off if you only sell services.
+icon: package
+in_use_when: Stock Ledger Entry
+
+# Every Link field pointing at one of these doctypes is hidden in the doctypes below.
+hide_links_to:
+  - Warehouse
+  - Batch
+  - Serial No
+  - Serial and Batch Bundle
+  - Material Request
+  - Material Request Item
+  - Pick List
+  - Pick List Item
+
+doctypes:
+  Item:
+    set:
+      is_stock_item: {default: "0"}
+    hide: [is_stock_item, safety_stock]
+  Item Default: {}
+  Quotation Item:
+    hide: [stock_uom, stock_qty, available_quantity_section, stock_uom_rate, item_balance]
+  Sales Order: {}
+  Sales Order Item:
+    hide: [projected_qty, actual_qty, ordered_qty, picked_qty]
+  Delivery Note: {}
+  Delivery Note Item:
+    set:
+      conversion_factor: {default: "1"}
+    hide: [conversion_factor, stock_qty_sec_break, available_qty_section]
+  Sales Invoice:
+    hide: [update_stock]
+  Sales Invoice Item:
+    set:
+      conversion_factor: {default: "1"}
+    hide: [stock_uom, conversion_factor, stock_qty, use_serial_batch_fields, allow_zero_valuation_rate, actual_batch_qty, actual_qty]
+  Purchase Order: {}
+  Purchase Order Item:
+    set:
+      conversion_factor: {default: "1"}
+    hide: [warehouse_and_reference, conversion_factor, stock_qty]
+  Purchase Receipt: {}
+  Purchase Receipt Item:
+    set:
+      conversion_factor: {default: "1"}
+    hide: [conversion_factor, tracking_section, stock_uom_rate, return_qty_from_rejected_warehouse, section_break_45, section_break_3vxt]
+  Purchase Invoice:
+    hide: [update_stock]
+  Purchase Invoice Item:
+    set:
+      conversion_factor: {default: "1"}
+    hide: [conversion_factor, warehouse_section, section_break_rqbe]
+
+# Values of Single doctypes, restored when the feature is turned back on.
+settings:
+  Selling Settings:
+    dn_required: "No"
+    skip_delivery_note_for_service_items: 1
+  Buying Settings:
+    pr_required: "No"
+
+# Entries hidden for everyone from each app's dock, and from module sidebars.
+dock:
+  erpnext: [Stock]
+sidebar:
+  Selling: [Delivery Note]
+  Buying: [Purchase Receipt]

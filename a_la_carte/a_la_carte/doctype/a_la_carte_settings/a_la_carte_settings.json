@@ -1,0 +1,44 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 12:00:00.000000",
+ "description": "Pick the parts of Dokos this company uses. Nothing is deleted: turn a feature back on and everything reappears.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "menu",
+  "features"
+ ],
+ "fields": [
+  {
+   "fieldname": "menu",
+   "fieldtype": "HTML",
+   "label": "Menu"
+  },
+  {
+   "fieldname": "features",
+   "fieldtype": "Table",
+   "hidden": 1,
+   "label": "Features",
+   "options": "A La Carte Feature"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-03 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "A La Carte",
+ "name": "A La Carte Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,7 +1,14 @@
+import re
+from pathlib import Path
+
 import frappe
+from frappe.desk.doctype.global_search_settings.global_search_settings import update_global_search_doctypes
 from frappe.tests import IntegrationTestCase
 
-from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings import set_feature_enabled
+from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings import (
+	add_hidden_from_search_to_boot,
+	set_feature_enabled,
+)
 from a_la_carte.features import Change, get_features
 from a_la_carte.reconcile import (
 	get_app_rail,
@@ -35,6 +42,17 @@ class TestFeatureDefinitions(IntegrationTestCase):
 		]
 		self.assertEqual(missing, [])
 
+	def test_the_readme_diagram_matches_the_requirements(self):
+		readme = (Path(frappe.get_app_path("a_la_carte")).parent / "README.md").read_text()
+		diagram = readme.split("```mermaid")[1].split("```")[0]
+
+		drawn_edges = set(re.findall(r"(\w+)\[[^\]]*\]\s*-->\s*(\w+)", diagram))
+		drawn_features = set(re.findall(r"(\w+)\[", diagram))
+		features = get_features()
+
+		self.assertEqual(drawn_edges, {(required, f.name) for f in features for required in f.requires})
+		self.assertEqual(drawn_features, {f.name for f in features})
+
 	def test_no_mandatory_field_is_hidden_without_a_default(self):
 		mandatory = []
 		for feature in get_features():
@@ -64,7 +82,66 @@ def snapshot_site() -> dict:
 		"settings": {key: frappe.db.get_single_value(*key) for key in sorted(settings)},
 		"dock": get_app_rail("erpnext", upto="site"),
 		"sidebar_layers": frappe.get_all("Custom Sidebar", pluck="name", order_by="name"),
+		"global_search": get_global_search_doctypes(),
+		"disabled_reports": frappe.get_all("Report", filters={"disabled": 1}, pluck="name", order_by="name"),
 	}
+
+
+def get_global_search_doctypes() -> list[str]:
+	settings = frappe.get_single("Global Search Settings")
+	return [row.document_type for row in settings.allowed_in_global_search]
+
+
+def get_hidden_from_search_in_boot() -> dict:
+	bootinfo = frappe._dict()
+	add_hidden_from_search_to_boot(bootinfo)
+	return bootinfo.a_la_carte_hidden_from_search
+
+
+class TestSearch(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_the_search_bar_sources_still_exist_in_frappe(self):
+		"""The search filter wraps these by name; a rename in Frappe would silently undo it."""
+		script = Path(frappe.get_app_path("a_la_carte", "public", "js", "search_filter.js")).read_text()
+		sources = re.findall(r'"(get_\w+)"', script.split("SUGGESTION_SOURCES = [")[1].split("]")[0])
+		search_utils = Path(
+			frappe.get_app_path("frappe", "public", "js", "frappe", "ui", "toolbar", "search_utils.js")
+		).read_text()
+
+		self.assertTrue(sources)
+		self.assertEqual([s for s in sources if not re.search(rf"\b{s}(: function|\()", search_utils)], [])
+		self.assertIn('__("Open {0} Workspace"', search_utils)
+
+	def test_turning_stock_off_takes_it_out_of_search(self):
+		global_search_before = get_global_search_doctypes()
+		self.assertFalse(get_hidden_from_search_in_boot().get("doctypes"))
+
+		set_feature_enabled("stock", False)
+
+		hidden = get_hidden_from_search_in_boot()
+		self.assertIn("Warehouse", hidden["doctypes"])
+		self.assertNotIn("Item", hidden["doctypes"])
+		self.assertIn("Stock Balance", hidden["reports"])
+		self.assertTrue(frappe.db.get_value("Report", "Stock Balance", "disabled"))
+		self.assertFalse(set(hidden["doctypes"]) & set(get_global_search_doctypes()))
+
+		set_feature_enabled("stock", True)
+
+		self.assertFalse(frappe.db.get_value("Report", "Stock Balance", "disabled"))
+		self.assertEqual(get_global_search_doctypes(), global_search_before)
+
+	def test_resetting_global_search_keeps_hidden_doctypes_out(self):
+		set_feature_enabled("stock", False)
+		hidden = set(get_hidden_from_search_in_boot()["doctypes"])
+
+		update_global_search_doctypes()
+
+		self.assertFalse(hidden & set(get_global_search_doctypes()))
 
 
 def turn_every_feature_on():

@@ -20,6 +20,7 @@ const MENU_STYLE = `
 .alc-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .alc-card-title { font-weight: 600; color: var(--text-color); }
 .alc-card-description { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
+.alc-card-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .alc-card-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text-light); font-size: var(--text-xs); }
 .alc-card-status .es-spinner { width: 12px; height: 12px; }
 .alc-switch { position: relative; flex: none; width: 32px; height: 18px; margin-top: 2px; }
@@ -73,6 +74,7 @@ function feature_card(frm, row) {
 		<span class="alc-card-body">
 			<span class="alc-card-title">${title}</span>
 			<span class="alc-card-description">${frappe.utils.escape_html(__(row.description || ""))}</span>
+			${dependency_badges(frm, row)}
 			<span class="alc-card-status">${frappe.utils.escape_html(status)}</span>
 		</span>
 		<span class="alc-switch">
@@ -83,6 +85,33 @@ function feature_card(frm, row) {
 
 	$card.find("input").on("change", (event) => toggle_feature(frm, row, $card, event.target.checked));
 	return $card;
+}
+
+function dependency_badges(frm, row) {
+	const rows = frm.doc.features || [];
+	const required = (row.requires || "").split(",").filter(Boolean);
+	const needs = rows.filter((other) => required.includes(other.feature));
+	const dependents = rows.filter((other) => (other.requires || "").split(",").includes(row.feature));
+
+	const badge = (label, title) =>
+		`<span class="es-badge" data-size="sm" data-variant="outline" title="${frappe.utils.escape_html(title)}">
+			<span class="es-badge__label">${frappe.utils.escape_html(label)}</span>
+		</span>`;
+	const badges = [
+		...needs.map((other) =>
+			badge(
+				__("Needs {0}", [__(other.title)]),
+				__("{0} is hidden while {1} is off", [__(row.title), __(other.title)])
+			)
+		),
+		...dependents.map((other) =>
+			badge(
+				__("Also hides {0}", [__(other.title)]),
+				__("Turning {0} off also hides {1}", [__(row.title), __(other.title)])
+			)
+		),
+	];
+	return badges.length ? `<span class="alc-card-links">${badges.join("")}</span>` : "";
 }
 
 function turned_off_requirements(frm, row) {

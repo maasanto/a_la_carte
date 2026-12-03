@@ -17,6 +17,17 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 - **Survives upgrades**: after every migrate the site is brought back in line with your choices, and fields an upgrade adds to a hidden feature are hidden too.
 - **Built on what Frappe already has**: property setters, settings, and the site layers of the dock and sidebars. No core file is patched.
 
+### Features on the menu
+
+| Feature | Hides |
+|---|---|
+| Stock | Warehouses, batches and serial numbers on every transaction, the Stock module, delivery notes and purchase receipts in the sidebars. New items are not stock items and service orders no longer wait for a delivery. |
+| Manufacturing | BOMs, work orders and production plans on items and orders, and the Manufacturing module. Off whenever Stock is off. |
+| Buying | The purchasing tab and defaults on items, the cost price and gross profit on sales lines, drop shipping, and the Buying module. |
+| Quality | Quality inspections on items, receipts and deliveries, and the Quality module. |
+| Assets | Fixed asset fields on items and invoices, and the Assets module. Off whenever Accounting details is off. |
+| Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
+
 ### Compatibility
 
 À la carte targets the `develop` branch of [Frappe](https://github.com/frappe/frappe) and [ERPNext](https://github.com/frappe/erpnext). It also runs on [Dokos](https://gitlab.com/dokos/dokos), the French fork of ERPNext.
@@ -33,6 +44,9 @@ Then open **À la carte** from the apps screen. Only a System Manager can change
 ## Adding a feature
 
 Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hide, the doctypes whose links should all be hidden, property defaults, settings values, and the dock and sidebar entries to hide. See [`stock.yaml`](a_la_carte/features/stock.yaml).
+
+- `requires` lists features this one cannot work without: it is off whenever one of them is off.
+- `hide_if_present` lists fields only some installs have, such as fields another app or a fork like Dokos adds. They are hidden where they exist and ignored elsewhere.
 
 The tests fail when a feature names a field, setting, dock entry or sidebar item that does not exist, or hides a mandatory field without a default. Run them after every upgrade:
 

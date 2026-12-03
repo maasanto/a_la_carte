@@ -27,6 +27,8 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 | Quality | Quality inspections on items, receipts and deliveries, and the Quality module. |
 | Assets | Fixed asset fields on items and invoices, and the Assets module. Off whenever Accounting details is off. |
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
+| Legacy CRM | ERPNext's built-in leads, prospects and opportunities on customers, quotations and issues, and the CRM module. For sites using Frappe CRM, another CRM, or none. |
+| Projects | The project, task and timesheet on sales, purchase, stock and payment documents, the timesheets on sales invoices, and the Projects module. |
 
 ### Compatibility
 

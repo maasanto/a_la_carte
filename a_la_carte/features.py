@@ -36,6 +36,10 @@ class Feature(NamedTuple):
 	def title(self):
 		return self.definition["title"]
 
+	@property
+	def requires(self) -> list[str]:
+		return self.definition.get("requires", [])
+
 	def is_in_use(self) -> bool:
 		doctype = self.definition.get("in_use_when")
 		return bool(doctype and frappe.db.exists(doctype, {}))
@@ -55,9 +59,18 @@ class Feature(NamedTuple):
 				changes += [
 					self.change("Property", doctype, fieldname, prop, value) for prop, value in properties.items()
 				]
-			hidden = [*rules.get("hide", []), *self.get_hidden_links(doctype)]
+			hidden = [
+				*rules.get("hide", []),
+				*self.get_present_fields(doctype, rules.get("hide_if_present", [])),
+				*self.get_hidden_links(doctype),
+			]
 			changes += [self.change("Property", doctype, fieldname, "hidden", 1) for fieldname in hidden]
 		return changes
+
+	def get_present_fields(self, doctype: str, fieldnames: list[str]) -> list[str]:
+		"""Fields only some installs have: one added by another app, or by a fork such as Dokos."""
+		meta = frappe.get_meta(doctype)
+		return [fieldname for fieldname in fieldnames if meta.has_field(fieldname)]
 
 	def get_hidden_links(self, doctype: str) -> list[str]:
 		targets = set(self.definition.get("hide_links_to", []))
@@ -92,7 +105,14 @@ class Feature(NamedTuple):
 
 
 def get_features() -> list[Feature]:
-	return [
-		Feature(path.stem, yaml.safe_load(path.read_text()))
-		for path in sorted(FEATURES_FOLDER.glob("*.yaml"))
-	]
+	features = [Feature(path.stem, yaml.safe_load(path.read_text())) for path in FEATURES_FOLDER.glob("*.yaml")]
+	return sorted(features, key=lambda feature: (feature.definition.get("sequence", 99), feature.name))
+
+
+def with_dependents(turned_off: set[str]) -> set[str]:
+	"""`turned_off`, plus every feature that requires one of them, directly or not."""
+	features = get_features()
+	off = set(turned_off)
+	while dependents := {f.name for f in features if f.name not in off and off.intersection(f.requires)}:
+		off |= dependents
+	return off

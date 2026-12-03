@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from a_la_carte.features import get_features
+from a_la_carte.features import get_features, with_dependents
 from a_la_carte.reconcile import describe_skipped, reconcile
 
 
@@ -17,21 +17,25 @@ class ALaCarteSettings(Document):
 			frappe.msgprint(describe_skipped(skipped), title=_("Some fields kept"), indicator="orange")
 
 	def sync_feature_rows(self):
-		features = {feature.name: feature for feature in get_features()}
-		self.set("features", [row for row in self.features if row.feature in features])
-
-		known = {row.feature for row in self.features}
-		for name in features.keys() - known:
-			self.append("features", {"feature": name, "enabled": 1})
-
-		for row in self.features:
-			definition = features[row.feature].definition
-			row.title = definition["title"]
-			row.description = definition.get("description")
-			row.icon = definition.get("icon")
+		"""One row per feature, in the features' order. A feature's switch survives a reorder."""
+		enabled = {row.feature: row.enabled for row in self.features}
+		self.set("features", [])
+		for feature in get_features():
+			self.append(
+				"features",
+				{
+					"feature": feature.name,
+					"enabled": enabled.get(feature.name, 1),
+					"title": feature.title,
+					"description": feature.definition.get("description"),
+					"icon": feature.definition.get("icon"),
+					"requires": ",".join(feature.requires),
+				},
+			)
 
 	def get_turned_off(self) -> set[str]:
-		return {row.feature for row in self.features if not row.enabled}
+		"""The features switched off, and the ones that require them."""
+		return with_dependents({row.feature for row in self.features if not row.enabled})
 
 	def set_enabled(self, feature: str, enabled: bool):
 		row = next((row for row in self.features if row.feature == feature), None)

@@ -16,5 +16,10 @@ doctypes:
   Delivery Note Item: {}
   Sales Invoice Item: {}
 
+search:
+  modules: [Quality Management]
+  doctypes: [Quality Inspection, Quality Inspection Template, Quality Inspection Parameter, Quality Inspection Parameter Group]
+  reports: [Quality Inspection Summary]
+
 dock:
   erpnext: [Quality]

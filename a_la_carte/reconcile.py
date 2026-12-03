@@ -33,6 +33,10 @@ def sync_and_reconcile():
 
 def reconcile(turned_off: set[str]) -> list[Change]:
 	"""Apply the changes of the `turned_off` features, revert all others. Return the changes skipped."""
+	# Dock and sidebar layers are cached in redis as they are written. A rollback would leave the
+	# cache naming layers that were never committed, and every desk boot would fail on them.
+	frappe.db.after_rollback.add(frappe.clear_cache)
+
 	wanted = {}
 	for feature in get_features():
 		if feature.name in turned_off:
@@ -107,7 +111,11 @@ def target_exists(change: Change) -> bool:
 		return bool(frappe.get_meta(change.reference_doctype).get_field(change.target))
 	if change.kind == "Dock":
 		return any(dock_key(entry) == change.attribute for entry in get_app_rail(change.target, upto="app"))
-	return frappe.db.exists("Sidebar", change.target) and read_sidebar_item(change) is not None
+	if change.kind == "Sidebar":
+		return frappe.db.exists("Sidebar", change.target) and read_sidebar_item(change) is not None
+	if change.kind == "Global Search":
+		return bool(frappe.db.exists("DocType", change.target))
+	return bool(frappe.db.exists(change.reference_doctype, change.target))
 
 
 def get_property_setter(change: Change):
@@ -125,6 +133,54 @@ def read_setting(change: Change):
 
 def write_setting(change: Change, value):
 	frappe.db.set_single_value(change.reference_doctype, change.target, value)
+
+
+def read_record(change: Change):
+	return frappe.db.get_value(change.reference_doctype, change.target, change.attribute)
+
+
+def write_record(change: Change, value):
+	frappe.db.set_value(change.reference_doctype, change.target, change.attribute, value)
+
+
+def read_global_search(change: Change) -> str:
+	"""The doctype's position in Global Search Settings, which sets its priority, or "0" if unlisted."""
+	row = next(
+		(row for row in get_global_search_settings().allowed_in_global_search if row.document_type == change.target),
+		None,
+	)
+	return str(row.idx) if row else "0"
+
+
+def write_global_search(change: Change, position):
+	"""List the doctype back at `position`, or unlist it for "0"."""
+	settings = get_global_search_settings()
+	rows = [row.document_type for row in settings.allowed_in_global_search if row.document_type != change.target]
+	if position and position != "0":
+		rows.insert(int(position) - 1, change.target)
+
+	settings.set("allowed_in_global_search", [{"document_type": doctype} for doctype in rows])
+	settings.flags.a_la_carte_reconciling = True
+	settings.save(ignore_permissions=True)
+
+
+def get_global_search_settings():
+	return frappe.get_single("Global Search Settings")
+
+
+def keep_hidden_doctypes_out_of_global_search(settings, method=None):
+	"""Global Search Settings' Reset to default lists every doctype again, hidden ones included."""
+	if settings.flags.a_la_carte_reconciling:
+		return
+
+	hidden = set(
+		frappe.get_all(LEDGER_DOCTYPE, filters={"kind": "Global Search"}, pluck="target", distinct=True)
+	)
+	if hidden:
+		settings.set(
+			"allowed_in_global_search",
+			[row for row in settings.allowed_in_global_search if row.document_type not in hidden],
+		)
 
 
 def get_app_rail(app: str, upto: str) -> list[dict]:
@@ -180,6 +236,8 @@ VALUE_KINDS = {
 	"Setting": (read_setting, write_setting),
 	"Dock": (read_dock_entry, write_dock_entry),
 	"Sidebar": (read_sidebar_item, write_sidebar_item),
+	"Record": (read_record, write_record),
+	"Global Search": (read_global_search, write_global_search),
 }
 
 

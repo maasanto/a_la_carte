@@ -16,5 +16,9 @@ doctypes:
   Request for Quotation: {}
   Issue: {}
 
+search:
+  modules: [CRM]
+  keep: [Contract, Contract Template, Appointment, Appointment Booking Settings, Campaign, Market Segment]
+
 dock:
   erpnext: [CRM]

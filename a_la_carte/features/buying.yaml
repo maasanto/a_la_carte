@@ -21,5 +21,9 @@ doctypes:
   Sales Invoice Item:
     hide: [internal_transfer_section, drop_ship]
 
+search:
+  modules: [Buying]
+  keep: [Supplier, Buying Settings]
+
 dock:
   erpnext: [Buying]

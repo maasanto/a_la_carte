@@ -16,5 +16,8 @@ doctypes:
   Purchase Invoice Item: {}
   Purchase Receipt Item: {}
 
+search:
+  modules: [Assets]
+
 dock:
   erpnext: [Assets]

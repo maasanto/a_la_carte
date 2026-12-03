@@ -62,6 +62,26 @@ settings:
   Buying Settings:
     pr_required: "No"
 
+# Kept out of the search bar, global search and reports while the feature is off.
+search:
+  modules: [Stock]
+  # Stock reports that other modules ship.
+  reports: [Available Stock for Packing Items, Delivered Items To Be Billed, Project wise Stock Tracking]
+  keep:
+    - Item
+    - Item Alternative
+    - Item Attribute
+    - Item Manufacturer
+    - Item Price
+    - Item Standard Cost
+    - Item Variant Settings
+    - Manufacturer
+    - Price List
+    - UOM Category
+    - Customs Tariff Number
+    - Item-wise Price List Rate
+    - Item Variant Details
+
 # Entries hidden for everyone from each app's dock, and from module sidebars.
 dock:
   erpnext: [Stock]

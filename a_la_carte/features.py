@@ -13,7 +13,9 @@ class Change(NamedTuple):
 	- Property: the DocField property `attribute` of field `target` in `reference_doctype`;
 	- Setting: field `target` of the Single `reference_doctype`;
 	- Dock: the entry `attribute` (a dock key) of app `target`'s dock;
-	- Sidebar: the item linking to `attribute` in sidebar `target`.
+	- Sidebar: the item linking to `attribute` in sidebar `target`;
+	- Record: field `attribute` of the record `target` of `reference_doctype`;
+	- Global Search: whether doctype `target` is listed in Global Search Settings.
 	"""
 
 	feature: str
@@ -49,6 +51,7 @@ class Feature(NamedTuple):
 			*self.get_field_changes(),
 			*self.get_setting_changes(),
 			*self.get_navigation_changes(),
+			*self.get_search_changes(),
 		]
 
 	def get_field_changes(self) -> list[Change]:
@@ -99,6 +102,36 @@ class Feature(NamedTuple):
 			for link_to in links
 		]
 		return dock + sidebar
+
+	def get_search_changes(self) -> list[Change]:
+		hidden = self.get_hidden_from_search()
+		reports = [self.change("Record", "Report", report, "disabled", 1) for report in hidden["reports"]]
+		search = [
+			self.change("Global Search", "Global Search Settings", doctype, "listed", 0)
+			for doctype in hidden["doctypes"]
+		]
+		return reports + search
+
+	def get_hidden_from_search(self) -> dict[str, list[str]]:
+		"""What the search bar and global search stop offering while the feature is off: the
+		doctypes, reports, pages and workspaces of its modules, plus any named on their own,
+		minus what it keeps."""
+		search = self.definition.get("search", {})
+		modules = search.get("modules", [])
+		keep = set(search.get("keep", []))
+
+		def of_modules(doctype: str, **filters) -> list[str]:
+			if not modules:
+				return []
+			return frappe.get_all(doctype, filters={"module": ["in", modules], **filters}, pluck="name")
+
+		hidden = {
+			"doctypes": of_modules("DocType", istable=0) + search.get("doctypes", []),
+			"reports": of_modules("Report") + search.get("reports", []),
+			"pages": of_modules("Page"),
+			"workspaces": of_modules("Workspace", public=1),
+		}
+		return {kind: sorted(set(names) - keep) for kind, names in hidden.items()}
 
 	def change(self, kind, doctype, target, attribute, value) -> Change:
 		return Change(self.name, kind, doctype, target, attribute, str(value))

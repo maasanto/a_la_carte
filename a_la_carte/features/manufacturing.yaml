@@ -20,5 +20,9 @@ doctypes:
   Material Request Item: {}
   Purchase Order Item: {}
 
+search:
+  modules: [Manufacturing]
+  keep: [Blanket Order]
+
 dock:
   erpnext: [Manufacturing]

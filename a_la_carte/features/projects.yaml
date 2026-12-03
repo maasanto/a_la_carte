@@ -32,5 +32,8 @@ doctypes:
   Journal Entry Account: {}
   Issue: {}
 
+search:
+  modules: [Projects]
+
 dock:
   erpnext: [Projects]

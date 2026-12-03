@@ -21,3 +21,12 @@ add_to_apps_screen = [
 
 after_install = "a_la_carte.reconcile.sync_and_reconcile"
 after_migrate = "a_la_carte.reconcile.sync_and_reconcile"
+
+app_include_js = "/assets/a_la_carte/js/search_filter.js"
+boot_session = "a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings.add_hidden_from_search_to_boot"
+
+doc_events = {
+	"Global Search Settings": {
+		"validate": "a_la_carte.reconcile.keep_hidden_doctypes_out_of_global_search",
+	},
+}

@@ -1,3 +1,5 @@
+import json
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -9,6 +11,16 @@ from a_la_carte.reconcile import describe_skipped, reconcile
 class ALaCarteSettings(Document):
 	def validate(self):
 		self.sync_feature_rows()
+		self.hidden_from_search = json.dumps(self.get_hidden_from_search())
+
+	def get_hidden_from_search(self) -> dict[str, list[str]]:
+		turned_off = self.get_turned_off()
+		hidden = {"doctypes": set(), "reports": set(), "pages": set(), "workspaces": set()}
+		for feature in get_features():
+			if feature.name in turned_off:
+				for kind, names in feature.get_hidden_from_search().items():
+					hidden[kind].update(names)
+		return {kind: sorted(names) for kind, names in hidden.items()}
 
 	def on_update(self):
 		self.warn_about_features_in_use()
@@ -56,6 +68,11 @@ class ALaCarteSettings(Document):
 					).format(_(feature.title)),
 					title=_("{0} hidden").format(_(feature.title)),
 				)
+
+
+def add_hidden_from_search_to_boot(bootinfo):
+	hidden = frappe.db.get_single_value("A La Carte Settings", "hidden_from_search")
+	bootinfo.a_la_carte_hidden_from_search = json.loads(hidden) if hidden else {}
 
 
 @frappe.whitelist()

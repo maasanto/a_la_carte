@@ -6,7 +6,8 @@
  "engine": "InnoDB",
  "field_order": [
   "menu",
-  "features"
+  "features",
+  "hidden_from_search"
  ],
  "fields": [
   {
@@ -20,11 +21,19 @@
    "hidden": 1,
    "label": "Features",
    "options": "A La Carte Feature"
+  },
+  {
+   "description": "Doctypes, reports, pages and workspaces of the features turned off, kept out of the search bar",
+   "fieldname": "hidden_from_search",
+   "fieldtype": "JSON",
+   "hidden": 1,
+   "label": "Hidden From Search",
+   "read_only": 1
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-03 16:00:00.000000",
+ "modified": "2026-12-03 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "A La Carte",
  "name": "A La Carte Settings",

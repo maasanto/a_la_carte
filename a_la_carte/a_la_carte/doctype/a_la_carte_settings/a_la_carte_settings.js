@@ -1,0 +1,87 @@
+const MENU_STYLE = `
+.alc-intro { color: var(--text-muted); margin: 0 0 16px; max-width: 640px; }
+.alc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.alc-card {
+	display: flex; align-items: flex-start; gap: 12px; min-width: 0; margin: 0; padding: 16px;
+	border: 1px solid var(--border-color); border-radius: var(--border-radius-lg);
+	background: var(--card-bg); box-shadow: var(--shadow-sm); cursor: pointer;
+	transition: border-color 0.15s, opacity 0.15s;
+}
+.alc-card:hover { border-color: var(--gray-300); }
+.alc-card.is-off .alc-card-icon, .alc-card.is-off .alc-card-title { opacity: 0.5; }
+.alc-card.is-busy { opacity: 0.6; pointer-events: none; }
+.alc-card-icon {
+	flex: none; display: grid; place-items: center; width: 36px; height: 36px;
+	border-radius: var(--border-radius-md); background: var(--control-bg); color: var(--text-color);
+}
+.alc-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.alc-card-title { font-weight: 600; color: var(--text-color); }
+.alc-card-description { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
+.alc-card-status { color: var(--text-light); font-size: var(--text-xs); }
+.alc-switch { position: relative; flex: none; width: 32px; height: 18px; margin-top: 2px; }
+.alc-switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.alc-switch-track { position: absolute; inset: 0; border-radius: var(--border-radius-full); background: var(--gray-300); transition: background 0.15s; }
+.alc-switch-track::after {
+	content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+	background: var(--white, #fff); box-shadow: var(--shadow-sm); transition: transform 0.15s;
+}
+.alc-switch input:checked + .alc-switch-track { background: var(--gray-900); }
+.alc-switch input:checked + .alc-switch-track::after { transform: translateX(14px); }
+.alc-switch input:focus-visible + .alc-switch-track { outline: 2px solid var(--gray-500); outline-offset: 2px; }
+`;
+
+frappe.ui.form.on("A La Carte Settings", {
+	refresh(frm) {
+		frm.disable_save();
+		render_menu(frm);
+	},
+});
+
+function render_menu(frm) {
+	frappe.dom.set_style(MENU_STYLE, "a-la-carte-menu");
+
+	const $menu = $(`<div>
+		<p class="alc-intro">${__(
+			"Turn off what this company does not use. Nothing is deleted: turn a feature back on and everything reappears."
+		)}</p>
+		<div class="alc-grid"></div>
+	</div>`);
+	const $grid = $menu.find(".alc-grid");
+	for (const row of frm.doc.features || []) {
+		$grid.append(feature_card(frm, row));
+	}
+
+	frm.get_field("menu").$wrapper.empty().append($menu);
+}
+
+function feature_card(frm, row) {
+	const title = frappe.utils.escape_html(__(row.title));
+	const $card = $(`<label class="alc-card ${row.enabled ? "" : "is-off"}">
+		<span class="alc-card-icon">${frappe.utils.icon(row.icon || "utensils-crossed", "md")}</span>
+		<span class="alc-card-body">
+			<span class="alc-card-title">${title}</span>
+			<span class="alc-card-description">${frappe.utils.escape_html(__(row.description || ""))}</span>
+			<span class="alc-card-status">${row.enabled ? __("On the menu") : __("Hidden")}</span>
+		</span>
+		<span class="alc-switch">
+			<input type="checkbox" aria-label="${title}" ${row.enabled ? "checked" : ""}>
+			<span class="alc-switch-track"></span>
+		</span>
+	</label>`);
+
+	$card.find("input").on("change", (event) => toggle_feature(frm, row, $card, event.target.checked));
+	return $card;
+}
+
+async function toggle_feature(frm, row, $card, enabled) {
+	$card.addClass("is-busy");
+	$card.find(".alc-card-status").text(enabled ? __("Bringing it back…") : __("Hiding…"));
+	try {
+		await frappe.call({
+			method: "a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings.set_feature_enabled",
+			args: { feature: row.feature, enabled },
+		});
+	} finally {
+		await frm.reload_doc();
+	}
+}

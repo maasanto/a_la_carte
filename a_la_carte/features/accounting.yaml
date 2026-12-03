@@ -1,0 +1,44 @@
+title: Accounting details
+description: Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. Turn it off when an accountant handles the books.
+icon: calculator
+sequence: 60
+
+doctypes:
+  Item:
+    set:
+      accounting: {label: Default Values}
+    hide: [enable_deferred_expense, enable_deferred_revenue]
+  Item Default:
+    hide: [default_discount_account, expense_account, default_provisional_account, income_account, deferred_accounting_defaults_section]
+  Item Tax:
+    # Dokos only.
+    hide_if_present: [income_expense_section]
+  Sales Invoice:
+    set:
+      debit_to: {depends_on: "eval:false"}
+    hide: [more_info, is_opening]
+    # Dokos only: accounting journals.
+    hide_if_present: [accounting_journal]
+  Sales Invoice Item:
+    set:
+      income_account: {depends_on: "eval:false"}
+    hide: [accounting, expense_account, enable_deferred_revenue]
+  Delivery Note Item:
+    hide: [expense_account]
+  Purchase Order Item:
+    hide: [accounting_details]
+  Purchase Receipt Item:
+    hide: [accounting_details_section]
+  Purchase Invoice:
+    set:
+      credit_to: {depends_on: "eval:false"}
+    hide: [accounting_details_section, is_opening]
+    hide_if_present: [accounting_journal]
+  Purchase Invoice Item:
+    set:
+      expense_account: {depends_on: "eval:false"}
+    hide: [accounting, enable_deferred_expense, deferred_expense_account]
+  Company:
+    hide: [accounts_tab, default_inventory_account, stock_adjustment_account, stock_received_but_not_billed, default_provisional_account, default_operating_cost_account]
+    # HRMS adds these to Company.
+    hide_if_present: [default_expense_claim_payable_account, default_employee_advance_account, default_payroll_payable_account]

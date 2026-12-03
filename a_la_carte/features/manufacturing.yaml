@@ -1,0 +1,24 @@
+title: Manufacturing
+description: Bills of materials, work orders and production planning. Turn it off if you buy and sell finished goods only.
+icon: factory
+sequence: 20
+requires: [stock]
+in_use_when: Work Order
+
+hide_links_to:
+  - BOM
+  - Work Order
+  - Production Plan
+  - Production Plan Item
+  - Job Card
+
+doctypes:
+  Item:
+    hide: [allow_alternative_item]
+  Sales Order Item:
+    hide: [planned_qty, production_plan_qty, work_order_qty]
+  Material Request Item: {}
+  Purchase Order Item: {}
+
+dock:
+  erpnext: [Manufacturing]

@@ -1,0 +1,25 @@
+title: Buying
+description: Supplier quotations, purchase orders, purchase defaults on items and the cost price behind margins. Purchase invoices stay available in Accounts.
+icon: shopping-cart
+sequence: 30
+in_use_when: Purchase Order
+
+doctypes:
+  Item:
+    hide: [purchasing_tab]
+  Item Default:
+    hide: [purchase_defaults]
+  Quotation Item:
+    hide: [gross_profit]
+    # Dokos only: cost and margin calculation.
+    hide_if_present: [costs_section, section_break_nqjy]
+  Sales Order:
+    hide_if_present: [margin_section]
+  Sales Order Item:
+    hide: [gross_profit, drop_ship_section]
+    hide_if_present: [cost_calculation_section, section_break_kssi]
+  Sales Invoice Item:
+    hide: [internal_transfer_section, drop_ship]
+
+dock:
+  erpnext: [Buying]

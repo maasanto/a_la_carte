@@ -1,0 +1,20 @@
+title: Quality
+description: Quality inspections, goals, procedures and reviews.
+icon: badge-check
+sequence: 40
+in_use_when: Quality Inspection
+
+hide_links_to:
+  - Quality Inspection
+  - Quality Inspection Template
+
+doctypes:
+  Item:
+    hide: [inspection_required_before_purchase, inspection_required_before_delivery]
+  Purchase Receipt Item: {}
+  Purchase Invoice Item: {}
+  Delivery Note Item: {}
+  Sales Invoice Item: {}
+
+dock:
+  erpnext: [Quality]

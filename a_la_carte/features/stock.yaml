@@ -1,6 +1,7 @@
 title: Stock
 description: Warehouses, stock levels, deliveries and goods receipts. Turn it off if you only sell services.
 icon: package
+sequence: 10
 in_use_when: Stock Ledger Entry
 
 # Every Link field pointing at one of these doctypes is hidden in the doctypes below.

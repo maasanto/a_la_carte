@@ -10,6 +10,9 @@ const MENU_STYLE = `
 .alc-card:hover { border-color: var(--gray-300); }
 .alc-card.is-off .alc-card-icon, .alc-card.is-off .alc-card-title { opacity: 0.5; }
 .alc-card.is-busy { opacity: 0.6; pointer-events: none; }
+.alc-card.is-blocked { cursor: default; }
+.alc-card.is-blocked .alc-switch { opacity: 0.4; }
+.alc-card.is-blocked .alc-switch input { cursor: default; }
 .alc-card-icon {
 	flex: none; display: grid; place-items: center; width: 36px; height: 36px;
 	border-radius: var(--border-radius-md); background: var(--control-bg); color: var(--text-color);
@@ -56,21 +59,36 @@ function render_menu(frm) {
 
 function feature_card(frm, row) {
 	const title = frappe.utils.escape_html(__(row.title));
-	const $card = $(`<label class="alc-card ${row.enabled ? "" : "is-off"}">
+	const blocked_by = turned_off_requirements(frm, row);
+	const is_on = row.enabled && !blocked_by.length;
+	const status = blocked_by.length
+		? __("Hidden while {0} is off", [blocked_by.join(", ")])
+		: is_on
+		? __("On the menu")
+		: __("Hidden");
+
+	const $card = $(`<label class="alc-card ${is_on ? "" : "is-off"} ${blocked_by.length ? "is-blocked" : ""}">
 		<span class="alc-card-icon">${frappe.utils.icon(row.icon || "utensils-crossed", "md")}</span>
 		<span class="alc-card-body">
 			<span class="alc-card-title">${title}</span>
 			<span class="alc-card-description">${frappe.utils.escape_html(__(row.description || ""))}</span>
-			<span class="alc-card-status">${row.enabled ? __("On the menu") : __("Hidden")}</span>
+			<span class="alc-card-status">${frappe.utils.escape_html(status)}</span>
 		</span>
 		<span class="alc-switch">
-			<input type="checkbox" aria-label="${title}" ${row.enabled ? "checked" : ""}>
+			<input type="checkbox" aria-label="${title}" ${is_on ? "checked" : ""} ${blocked_by.length ? "disabled" : ""}>
 			<span class="alc-switch-track"></span>
 		</span>
 	</label>`);
 
 	$card.find("input").on("change", (event) => toggle_feature(frm, row, $card, event.target.checked));
 	return $card;
+}
+
+function turned_off_requirements(frm, row) {
+	const required = (row.requires || "").split(",").filter(Boolean);
+	return (frm.doc.features || [])
+		.filter((other) => required.includes(other.feature) && !other.enabled)
+		.map((other) => __(other.title));
 }
 
 async function toggle_feature(frm, row, $card, enabled) {

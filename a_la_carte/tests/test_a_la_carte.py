@@ -102,8 +102,11 @@ class TestEveryFeature(IntegrationTestCase):
 
 
 class TestStockFeature(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
 	def tearDown(self):
-		set_feature_enabled("stock", True)
+		turn_every_feature_on()
 
 	def test_turning_stock_off_hides_it_and_turning_it_on_restores_everything(self):
 		property_setters_before = frappe.get_all("Property Setter", pluck="name", order_by="name")

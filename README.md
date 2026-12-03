@@ -15,6 +15,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 - **Reversible**: every change is logged with the value it replaced, and turning a feature back on undoes exactly those changes.
 - **Respects your customizations**: a field you already customized is left alone, and a setting you change while a feature is off is kept when it comes back.
 - **Survives upgrades**: after every migrate the site is brought back in line with your choices, and fields an upgrade adds to a hidden feature are hidden too.
+- **Out of search too**: a feature that is off leaves the search bar (Ctrl+K) and global search, and its reports are disabled.
 - **Built on what Frappe already has**: property setters, settings, and the site layers of the dock and sidebars. No core file is patched.
 
 ### Features on the menu
@@ -29,6 +30,18 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
 | Legacy CRM | ERPNext's built-in leads, prospects and opportunities on customers, quotations and issues, and the CRM module. For sites using Frappe CRM, another CRM, or none. |
 | Projects | The project, task and timesheet on sales, purchase, stock and payment documents, the timesheets on sales invoices, and the Projects module. |
+
+Some features need another one. An arrow reads "turning this off also hides that":
+
+```mermaid
+graph LR
+	stock[Stock] --> manufacturing[Manufacturing]
+	accounting[Accounting details] --> assets[Assets]
+	buying[Buying]
+	quality[Quality]
+	crm[Legacy CRM]
+	projects[Projects]
+```
 
 ### Compatibility
 
@@ -48,6 +61,7 @@ Then open **À la carte** from the apps screen. Only a System Manager can change
 Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hide, the doctypes whose links should all be hidden, property defaults, settings values, and the dock and sidebar entries to hide. See [`stock.yaml`](a_la_carte/features/stock.yaml).
 
 - `requires` lists features this one cannot work without: it is off whenever one of them is off.
+- `search` names the modules whose doctypes, reports, pages and workspaces leave the search bar, global search and the report list, with `keep` for what stays (Stock keeps Item and Price List) and `doctypes` or `reports` for extras from other modules.
 - `hide_if_present` lists fields only some installs have, such as fields another app or a fork like Dokos adds. They are hidden where they exist and ignored elsewhere.
 
 The tests fail when a feature names a field, setting, dock entry or sidebar item that does not exist, or hides a mandatory field without a default. Run them after every upgrade:

@@ -49,6 +49,58 @@ class TestFeatureDefinitions(IntegrationTestCase):
 		self.assertEqual(mandatory, [])
 
 
+def snapshot_site() -> dict:
+	"""Everything a feature may change, to compare a site before and after a round trip."""
+	settings = {
+		(change.reference_doctype, change.target)
+		for feature in get_features()
+		for change in feature.get_changes()
+		if change.kind == "Setting"
+	}
+	return {
+		"property_setters": frappe.get_all(
+			"Property Setter", fields=["doc_type", "field_name", "property", "value"], order_by="name"
+		),
+		"settings": {key: frappe.db.get_single_value(*key) for key in sorted(settings)},
+		"dock": get_app_rail("erpnext", upto="site"),
+		"sidebar_layers": frappe.get_all("Custom Sidebar", pluck="name", order_by="name"),
+	}
+
+
+def turn_every_feature_on():
+	for feature in get_features():
+		set_feature_enabled(feature.name, True)
+
+
+class TestEveryFeature(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_each_feature_round_trips(self):
+		for feature in get_features():
+			with self.subTest(feature=feature.name):
+				before = snapshot_site()
+
+				set_feature_enabled(feature.name, False)
+				self.assertTrue(frappe.db.count("A La Carte Change"))
+
+				set_feature_enabled(feature.name, True)
+				self.assertEqual(snapshot_site(), before)
+				self.assertFalse(frappe.db.count("A La Carte Change"))
+
+	def test_turning_stock_off_also_hides_manufacturing(self):
+		manufacturing_dock_entry = STOCK_DOCK_ENTRY._replace(attribute="Sidebar|Manufacturing|")
+
+		set_feature_enabled("stock", False)
+		self.assertTrue(read_dock_entry(manufacturing_dock_entry))
+
+		set_feature_enabled("stock", True)
+		self.assertFalse(read_dock_entry(manufacturing_dock_entry))
+
+
 class TestStockFeature(IntegrationTestCase):
 	def tearDown(self):
 		set_feature_enabled("stock", True)

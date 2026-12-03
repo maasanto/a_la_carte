@@ -1,0 +1,36 @@
+title: Projects
+description: Projects, tasks and timesheets, and the project on every sales, purchase and stock transaction. Turn it off if you do not track work by project.
+icon: folder-kanban
+sequence: 80
+in_use_when: Project
+
+hide_links_to:
+  - Project
+  - Task
+  - Timesheet
+
+doctypes:
+  Sales Order: {}
+  Sales Order Item: {}
+  Sales Invoice:
+    hide: [time_sheet_list]
+  Sales Invoice Item: {}
+  Delivery Note: {}
+  Delivery Note Item: {}
+  Purchase Order: {}
+  Purchase Order Item: {}
+  Purchase Receipt: {}
+  Purchase Receipt Item: {}
+  Purchase Invoice: {}
+  Purchase Invoice Item: {}
+  Supplier Quotation: {}
+  Supplier Quotation Item: {}
+  Material Request Item: {}
+  Stock Entry: {}
+  Stock Entry Detail: {}
+  Payment Entry: {}
+  Journal Entry Account: {}
+  Issue: {}
+
+dock:
+  erpnext: [Projects]

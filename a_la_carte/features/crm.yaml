@@ -1,0 +1,20 @@
+title: Legacy CRM
+description: ERPNext's built-in leads, prospects and opportunities. Turn it off if you use Frappe CRM, another CRM, or none.
+icon: users
+sequence: 70
+in_use_when: Opportunity
+
+hide_links_to:
+  - Lead
+  - Opportunity
+  - Prospect
+
+doctypes:
+  Customer: {}
+  Quotation: {}
+  Supplier Quotation: {}
+  Request for Quotation: {}
+  Issue: {}
+
+dock:
+  erpnext: [CRM]

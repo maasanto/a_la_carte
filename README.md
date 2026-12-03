@@ -1,30 +1,40 @@
-<p align="center">
-  <img src=".github/logo.svg" alt="À la carte" width="560">
-</p>
+<div align="center">
+	<img src="./a_la_carte/public/images/a-la-carte-logo.svg" alt="À la carte Logo" height="80px" width="80px"/>
+	<h2>À la carte</h2>
+	<p>Pick the parts of ERPNext your company uses, and hide the rest</p>
+</div>
 
-A Dokos app that lets a company pick the parts of Dokos it uses (stock, manufacturing, assets…), hide the rest, and bring them back at any time.
+## À la carte
 
-A service company should not have to wade through warehouses, batches and delivery notes it will never use. Switch **Stock** off and À la carte hides its fields, its dock and sidebar entries, and sets the defaults and settings that make it safe to ignore: new items are not stock items, and service orders no longer wait for a delivery. Switch it back on and everything reappears. Nothing is ever deleted.
+ERPNext does a lot. A consulting firm still sees warehouses, batches and delivery notes on every sales order, and a new user cannot tell what matters from what they will never touch.
+
+À la carte lets an administrator turn off whole areas of ERPNext from one page. Switch **Stock** off and its fields, its dock entry and its sidebar items disappear, and the settings that make it safe to ignore are set for you: new items are not stock items, and service orders no longer wait for a delivery. Switch it back on and everything reappears. Nothing is ever deleted.
+
+### Key Features
+
+- **Reversible**: every change is logged with the value it replaced, and turning a feature back on undoes exactly those changes.
+- **Respects your customizations**: a field you already customized is left alone, and a setting you change while a feature is off is kept when it comes back.
+- **Survives upgrades**: after every migrate the site is brought back in line with your choices, and fields an upgrade adds to a hidden feature are hidden too.
+- **Built on what Frappe already has**: property setters, settings, and the site layers of the dock and sidebars. No core file is patched.
+
+### Compatibility
+
+À la carte targets the `develop` branch of [Frappe](https://github.com/frappe/frappe) and [ERPNext](https://github.com/frappe/erpnext). It also runs on [Dokos](https://gitlab.com/dokos/dokos), the French fork of ERPNext.
 
 ## Installation
 
 ```
-bench get-app <repository-url>
+bench get-app https://github.com/maasanto/a_la_carte
 bench --site <site> install-app a_la_carte
 ```
 
-Then open **À la carte** from the apps screen. It needs ERPNext (Dokos) on the `develop` branch.
+Then open **À la carte** from the apps screen. Only a System Manager can change the menu.
 
-## How it works
+## Adding a feature
 
-- Each feature is a YAML file in `a_la_carte/features/`: fields to hide, every link to some doctypes to hide, property defaults, settings values, dock and sidebar entries.
-- Every change the app makes is logged as an **A La Carte Change**, with the value it replaced. Turning a feature back on undoes exactly those changes.
-- A field an admin already customised is left alone and reported. A value an admin changed after the app set it is kept.
-- After every migrate the site is brought back in line with A La Carte Settings, so a feature that is off stays off after an upgrade, and fields an upgrade adds to it get hidden too.
+Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hide, the doctypes whose links should all be hidden, property defaults, settings values, and the dock and sidebar entries to hide. See [`stock.yaml`](a_la_carte/features/stock.yaml).
 
-## Keeping features in sync with upgrades
-
-The tests fail when a feature names a field, setting, dock entry or sidebar item that no longer exists, or hides a mandatory field without a default. Run them after every upgrade:
+The tests fail when a feature names a field, setting, dock entry or sidebar item that does not exist, or hides a mandatory field without a default. Run them after every upgrade:
 
 ```
 bench --site <site> run-tests --app a_la_carte

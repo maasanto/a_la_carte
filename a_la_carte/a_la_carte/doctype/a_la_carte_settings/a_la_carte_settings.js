@@ -20,7 +20,8 @@ const MENU_STYLE = `
 .alc-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .alc-card-title { font-weight: 600; color: var(--text-color); }
 .alc-card-description { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
-.alc-card-status { color: var(--text-light); font-size: var(--text-xs); }
+.alc-card-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text-light); font-size: var(--text-xs); }
+.alc-card-status .es-spinner { width: 12px; height: 12px; }
 .alc-switch { position: relative; flex: none; width: 32px; height: 18px; margin-top: 2px; }
 .alc-switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .alc-switch-track { position: absolute; inset: 0; border-radius: var(--border-radius-full); background: var(--gray-300); transition: background 0.15s; }
@@ -93,7 +94,10 @@ function turned_off_requirements(frm, row) {
 
 async function toggle_feature(frm, row, $card, enabled) {
 	$card.addClass("is-busy");
-	$card.find(".alc-card-status").text(enabled ? __("Bringing it back…") : __("Hiding…"));
+	const busy_label = enabled ? __("Bringing it back…") : __("Hiding…");
+	$card
+		.find(".alc-card-status")
+		.html(`<span class="es-spinner" aria-hidden="true"></span>${frappe.utils.escape_html(busy_label)}`);
 	try {
 		await frappe.call({
 			method: "a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings.set_feature_enabled",

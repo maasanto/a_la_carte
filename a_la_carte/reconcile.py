@@ -8,6 +8,8 @@ never touched:
 - a value an admin changed after the feature set it is kept when the feature is turned back on.
 """
 
+import json
+
 import frappe
 from frappe import _
 from frappe.desk.doctype.custom_sidebar.address import SidebarAddress
@@ -31,12 +33,28 @@ def sync_and_reconcile():
 	frappe.get_single("A La Carte Settings").save(ignore_permissions=True)
 
 
-def reconcile(turned_off: set[str]) -> list[Change]:
-	"""Apply the changes of the `turned_off` features, revert all others. Return the changes skipped."""
-	# Dock and sidebar layers are cached in redis as they are written. A rollback would leave the
-	# cache naming layers that were never committed, and every desk boot would fail on them.
+def turn_every_feature_back_on():
+	"""Undo every change before uninstalling: the log of what to restore goes with the app."""
+	settings = frappe.get_single("A La Carte Settings")
+	for row in settings.features:
+		row.enabled = 1
+	settings.save(ignore_permissions=True)
+
+
+def get_stored_hidden_from_search() -> dict[str, list[str]]:
+	"""Reads the raw stored value: between a code update and its migrate the field is not in the
+	meta yet, and `get_single_value` would fail every desk boot."""
+	return frappe.parse_json(frappe.db.get_singles_dict("A La Carte Settings").get("hidden_from_search")) or {}
+
+
+def clear_cache_on_rollback():
+	"""Dock and sidebar layers are cached in redis as they are written. A rollback would leave the
+	cache naming layers that were never committed, and every desk boot would fail on them."""
 	frappe.db.after_rollback.add(frappe.clear_cache)
 
+
+def reconcile(turned_off: set[str]) -> list[Change]:
+	"""Apply the changes of the `turned_off` features, revert all others. Return the changes skipped."""
 	wanted = {}
 	for feature in get_features():
 		if feature.name in turned_off:
@@ -140,32 +158,55 @@ def read_record(change: Change):
 
 
 def write_record(change: Change, value):
-	frappe.db.set_value(change.reference_doctype, change.target, change.attribute, value)
+	"""Leaves `modified` alone: a newer `modified` than its JSON stops migrate updating a standard record."""
+	frappe.db.set_value(change.reference_doctype, change.target, change.attribute, value, update_modified=False)
 
 
 def read_global_search(change: Change) -> str:
-	"""The doctype's position in Global Search Settings, which sets its priority, or "0" if unlisted."""
-	row = next(
-		(row for row in get_global_search_settings().allowed_in_global_search if row.document_type == change.target),
-		None,
+	"""The order of global search, which sets search priority, as JSON, or "0" if the doctype is
+	unlisted. It includes the doctypes features already unlisted, at their own places, so whichever
+	feature comes back first, every doctype returns to its original rank."""
+	listed = get_global_search_doctypes()
+	if change.target not in listed:
+		return "0"
+
+	unlisted = frappe.get_all(
+		LEDGER_DOCTYPE,
+		filters={"kind": "Global Search"},
+		fields=["target", "previous_value"],
+		order_by="creation",
 	)
-	return str(row.idx) if row else "0"
+	for row in unlisted:
+		if row.target not in listed:
+			insert_in_order(listed, row.target, json.loads(row.previous_value))
+	return json.dumps(listed)
 
 
-def write_global_search(change: Change, position):
-	"""List the doctype back at `position`, or unlist it for "0"."""
-	settings = get_global_search_settings()
-	rows = [row.document_type for row in settings.allowed_in_global_search if row.document_type != change.target]
-	if position and position != "0":
-		rows.insert(int(position) - 1, change.target)
+def write_global_search(change: Change, order: str | None):
+	"""Unlist the doctype for "0", or list it back at its place in `order`."""
+	listed = [doctype for doctype in get_global_search_doctypes() if doctype != change.target]
+	if order and order != "0" and frappe.db.exists("DocType", change.target):
+		insert_in_order(listed, change.target, json.loads(order))
 
-	settings.set("allowed_in_global_search", [{"document_type": doctype} for doctype in rows])
+	settings = frappe.get_single("Global Search Settings")
+	settings.set("allowed_in_global_search", [{"document_type": doctype} for doctype in listed])
 	settings.flags.a_la_carte_reconciling = True
 	settings.save(ignore_permissions=True)
 
 
-def get_global_search_settings():
-	return frappe.get_single("Global Search Settings")
+def insert_in_order(listed: list[str], doctype: str, order: list[str]):
+	"""Insert `doctype` into `listed` right after the last doctype that came before it in `order`."""
+	before = order[: order.index(doctype)]
+	position = max((listed.index(other) + 1 for other in before if other in listed), default=0)
+	listed.insert(position, doctype)
+
+
+def get_global_search_doctypes() -> list[str]:
+	"""The listed doctypes in order, without rows left by a doctype that no longer exists: Global
+	Search Settings refuses to save with one."""
+	listed = [row.document_type for row in frappe.get_single("Global Search Settings").allowed_in_global_search]
+	existing = set(frappe.get_all("DocType", filters={"name": ["in", listed or [""]]}, pluck="name"))
+	return [doctype for doctype in listed if doctype in existing]
 
 
 def keep_hidden_doctypes_out_of_global_search(settings, method=None):
@@ -173,13 +214,11 @@ def keep_hidden_doctypes_out_of_global_search(settings, method=None):
 	if settings.flags.a_la_carte_reconciling:
 		return
 
-	hidden = set(
-		frappe.get_all(LEDGER_DOCTYPE, filters={"kind": "Global Search"}, pluck="target", distinct=True)
-	)
-	if hidden:
+	hidden_doctypes = set(get_stored_hidden_from_search().get("doctypes", []))
+	if hidden_doctypes:
 		settings.set(
 			"allowed_in_global_search",
-			[row for row in settings.allowed_in_global_search if row.document_type not in hidden],
+			[row for row in settings.allowed_in_global_search if row.document_type not in hidden_doctypes],
 		)
 
 
@@ -205,6 +244,7 @@ def write_dock_entry(change: Change, hidden):
 		{**entry, "hidden": int(hidden or 0) if dock_key(entry) == change.attribute else entry["hidden"]}
 		for entry in rail
 	]
+	clear_cache_on_rollback()
 	_save_layer(app, items, user=None, require_visible=False)
 
 	site_layer = get_dock(app)
@@ -225,6 +265,7 @@ def write_sidebar_item(change: Change, hidden):
 		{**item, "hidden": int(hidden or 0) if item.get("link_to") == change.attribute else item["hidden"]}
 		for item in arrangement_of(address, None)
 	]
+	clear_cache_on_rollback()
 	write_layer(address, None, items)
 
 	layer = address.layer(None)

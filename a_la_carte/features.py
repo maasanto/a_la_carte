@@ -104,8 +104,13 @@ class Feature(NamedTuple):
 		return dock + sidebar
 
 	def get_search_changes(self) -> list[Change]:
+		"""Disables the standard reports only. A report an admin built stays usable: it only leaves the
+		search bar, which filters every hidden report by name."""
 		hidden = self.get_hidden_from_search()
-		reports = [self.change("Record", "Report", report, "disabled", 1) for report in hidden["reports"]]
+		standard_reports = frappe.get_all(
+			"Report", filters={"name": ["in", hidden["reports"] or [""]], "is_standard": "Yes"}, pluck="name"
+		)
+		reports = [self.change("Record", "Report", report, "disabled", 1) for report in sorted(standard_reports)]
 		search = [
 			self.change("Global Search", "Global Search Settings", doctype, "listed", 0)
 			for doctype in hidden["doctypes"]

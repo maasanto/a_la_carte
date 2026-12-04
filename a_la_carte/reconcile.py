@@ -73,7 +73,7 @@ def reconcile(turned_off: set[str]) -> list[Change]:
 	for key, (row, change) in applied.items():
 		if key not in wanted:
 			revert(change, row.previous_value)
-			frappe.delete_doc(LEDGER_DOCTYPE, row.name, ignore_permissions=True)
+			frappe.db.delete(LEDGER_DOCTYPE, {"name": row.name})
 
 	skipped = []
 	for key, change in wanted.items():
@@ -116,7 +116,7 @@ def revert(change: Change, previous_value: str | None):
 	if change.kind == "Property":
 		property_setter = get_property_setter(change)
 		if property_setter and property_setter.value == change.value:
-			frappe.delete_doc("Property Setter", property_setter.name, ignore_permissions=True)
+			frappe.db.delete("Property Setter", {"name": property_setter.name})
 		return
 
 	read, write = VALUE_KINDS[change.kind]

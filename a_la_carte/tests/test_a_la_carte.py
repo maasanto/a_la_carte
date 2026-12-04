@@ -277,6 +277,17 @@ class TestStockFeature(IntegrationTestCase):
 		self.assertEqual(frappe.get_all("Custom Sidebar", pluck="name", order_by="name"), sidebar_layers_before)
 		self.assertFalse(frappe.get_all("A La Carte Change"))
 
+	def test_switching_back_queues_no_job_per_undone_change(self):
+		"""`delete_doc` queues a background job, and keeps a Deleted Document, for every row it
+		deletes. Switching Stock back undoes about 300 changes, which would flood the queue."""
+		deleted = {"deleted_doctype": ["in", ["A La Carte Change", "Property Setter"]]}
+		before = frappe.db.count("Deleted Document", deleted)
+
+		set_feature_enabled("stock", False)
+		set_feature_enabled("stock", True)
+
+		self.assertEqual(frappe.db.count("Deleted Document", deleted), before)
+
 	def test_migrate_keeps_a_turned_off_feature_off(self):
 		set_feature_enabled("stock", False)
 		changes = frappe.db.count("A La Carte Change")

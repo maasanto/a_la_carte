@@ -3,12 +3,14 @@ from pathlib import Path
 
 import frappe
 from frappe.desk.doctype.global_search_settings.global_search_settings import update_global_search_doctypes
+from frappe.desk.form.meta import get_meta as get_form_meta
 from frappe.tests import IntegrationTestCase
 
 from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings import (
 	add_hidden_from_search_to_boot,
 	set_feature_enabled,
 )
+from a_la_carte.buttons import add_hidden_buttons_to_boot, get_forms_with_buttons
 from a_la_carte.features import Change, get_features
 from a_la_carte.reconcile import (
 	get_app_rail,
@@ -63,6 +65,23 @@ class TestFeatureDefinitions(IntegrationTestCase):
 
 		self.assertEqual(drawn_edges, {(required, f.name) for f in features for required in f.requires})
 		self.assertEqual(drawn_features, {f.name for f in features})
+
+	def test_every_form_with_buttons_exists(self):
+		missing = [doctype for doctype in get_forms_with_buttons() if not frappe.db.exists("DocType", doctype)]
+		self.assertEqual(missing, [])
+
+	def test_every_button_label_is_in_its_form_script(self):
+		"""A renamed label would quietly bring the button back. Only buttons the form's own script adds
+		can be named: one added by a shared controller such as transaction.js is not in its script."""
+		missing = [
+			f"{feature.name}: {doctype} > {label}"
+			for feature in get_features()
+			for doctype, labels in feature.definition.get("buttons", {}).items()
+			if frappe.db.exists("DocType", doctype)
+			for label in labels
+			if f'__("{label}")' not in (get_form_meta(doctype, cached=False).get("__js") or "")
+		]
+		self.assertEqual(missing, [])
 
 	def test_no_mandatory_field_is_hidden_without_a_default(self):
 		mandatory = []
@@ -212,6 +231,39 @@ class TestSearch(IntegrationTestCase):
 def turn_every_feature_on():
 	for feature in get_features():
 		set_feature_enabled(feature.name, True)
+
+
+def get_hidden_buttons_in_boot() -> dict:
+	bootinfo = frappe._dict()
+	add_hidden_buttons_to_boot(bootinfo)
+	return bootinfo.a_la_carte_hidden_buttons
+
+
+class TestButtons(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_turning_stock_off_takes_its_buttons_off_the_sales_order(self):
+		self.assertEqual(get_hidden_buttons_in_boot(), {})
+
+		set_feature_enabled("stock", False)
+
+		hidden = get_hidden_buttons_in_boot()["Sales Order"]
+		self.assertIn("Delivery Note", hidden)
+		self.assertIn("Work Order", hidden)
+		self.assertNotIn("Sales Invoice", hidden)
+
+		set_feature_enabled("stock", True)
+
+		self.assertEqual(get_hidden_buttons_in_boot(), {})
+
+	def test_every_form_with_buttons_loads_the_script_that_drops_them(self):
+		for doctype in get_forms_with_buttons():
+			with self.subTest(doctype=doctype):
+				self.assertIn("a_la_carte_hidden_buttons", get_form_meta(doctype, cached=False).get("__js"))
 
 
 class TestEveryFeature(IntegrationTestCase):

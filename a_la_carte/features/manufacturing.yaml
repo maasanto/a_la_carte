@@ -26,3 +26,7 @@ search:
 
 dock:
   erpnext: [Manufacturing]
+
+buttons:
+  # Request for Raw Materials explodes the items' BOMs.
+  Sales Order: [Work Order, Production Plan, Request for Raw Materials]

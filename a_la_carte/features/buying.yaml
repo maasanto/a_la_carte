@@ -27,3 +27,6 @@ search:
 
 dock:
   erpnext: [Buying]
+
+buttons:
+  Sales Order: [Purchase Order]

@@ -12,6 +12,7 @@ from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings impor
 from a_la_carte.features import Change, get_features
 from a_la_carte.reconcile import (
 	get_app_rail,
+	get_global_search_doctypes,
 	read_dock_entry,
 	read_sidebar_item,
 	sync_and_reconcile,
@@ -39,6 +40,16 @@ class TestFeatureDefinitions(IntegrationTestCase):
 			for feature in get_features()
 			for change in feature.get_changes()
 			if not target_exists(change)
+		]
+		self.assertEqual(missing, [])
+
+	def test_every_kept_name_exists(self):
+		"""A misspelt or renamed `keep` entry would quietly hide what it means to keep."""
+		missing = [
+			f"{feature.name}: {name}"
+			for feature in get_features()
+			for name in feature.definition.get("search", {}).get("keep", [])
+			if not frappe.db.exists("DocType", name) and not frappe.db.exists("Report", name)
 		]
 		self.assertEqual(missing, [])
 
@@ -84,12 +95,14 @@ def snapshot_site() -> dict:
 		"sidebar_layers": frappe.get_all("Custom Sidebar", pluck="name", order_by="name"),
 		"global_search": get_global_search_doctypes(),
 		"disabled_reports": frappe.get_all("Report", filters={"disabled": 1}, pluck="name", order_by="name"),
+		"reports_modified": frappe.get_all("Report", fields=["name", "modified"], order_by="name"),
 	}
 
 
-def get_global_search_doctypes() -> list[str]:
+def list_in_global_search(doctypes: list[str]):
 	settings = frappe.get_single("Global Search Settings")
-	return [row.document_type for row in settings.allowed_in_global_search]
+	settings.set("allowed_in_global_search", [{"document_type": doctype} for doctype in doctypes])
+	settings.save()
 
 
 def get_hidden_from_search_in_boot() -> dict:
@@ -135,13 +148,65 @@ class TestSearch(IntegrationTestCase):
 		self.assertFalse(frappe.db.get_value("Report", "Stock Balance", "disabled"))
 		self.assertEqual(get_global_search_doctypes(), global_search_before)
 
+	def test_a_report_an_admin_built_stays_usable(self):
+		frappe.get_doc(
+			{
+				"doctype": "Report",
+				"report_name": "Example Stock Check",
+				"ref_doctype": "Item",
+				"report_type": "Report Builder",
+				"is_standard": "No",
+				"module": "Stock",
+			}
+		).insert()
+
+		set_feature_enabled("stock", False)
+
+		self.assertIn("Example Stock Check", get_hidden_from_search_in_boot()["reports"])
+		self.assertFalse(frappe.db.get_value("Report", "Example Stock Check", "disabled"))
+
 	def test_resetting_global_search_keeps_hidden_doctypes_out(self):
+		listed = get_global_search_doctypes()
 		set_feature_enabled("stock", False)
 		hidden = set(get_hidden_from_search_in_boot()["doctypes"])
+		set_feature_enabled("stock", True)
+
+		already_unlisted = next(doctype for doctype in listed if doctype in hidden)
+		list_in_global_search([doctype for doctype in listed if doctype != already_unlisted])
+		set_feature_enabled("stock", False)
 
 		update_global_search_doctypes()
 
 		self.assertFalse(hidden & set(get_global_search_doctypes()))
+
+	def test_features_coming_back_in_any_order_restore_the_search_priority(self):
+		listed = get_global_search_doctypes()
+
+		for order_back_on in (["stock", "buying"], ["buying", "stock"]):
+			with self.subTest(order_back_on=order_back_on):
+				set_feature_enabled("stock", False)
+				set_feature_enabled("buying", False)
+				for feature in order_back_on:
+					set_feature_enabled(feature, True)
+
+				self.assertEqual(get_global_search_doctypes(), listed)
+
+	def test_a_row_for_a_deleted_doctype_does_not_block_switching(self):
+		frappe.get_doc(
+			{
+				"doctype": "Global Search DocType",
+				"parent": "Global Search Settings",
+				"parenttype": "Global Search Settings",
+				"parentfield": "allowed_in_global_search",
+				"document_type": "Doctype Deleted Since",
+				"idx": 999,
+			}
+		).db_insert()
+
+		set_feature_enabled("stock", False)
+		set_feature_enabled("stock", True)
+
+		self.assertFalse(frappe.get_all("Global Search DocType", filters={"document_type": "Doctype Deleted Since"}))
 
 
 def turn_every_feature_on():

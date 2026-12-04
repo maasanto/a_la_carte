@@ -69,7 +69,6 @@ search:
   reports: [Available Stock for Packing Items, Delivered Items To Be Billed, Project wise Stock Tracking]
   keep:
     - Item
-    - Item Alternative
     - Item Attribute
     - Item Manufacturer
     - Item Price
@@ -77,6 +76,8 @@ search:
     - Item Variant Settings
     - Manufacturer
     - Price List
+    # Item naming and the default unit of new items live here.
+    - Stock Settings
     - UOM Category
     - Customs Tariff Number
     - Item-wise Price List Rate

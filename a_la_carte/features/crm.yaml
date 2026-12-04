@@ -18,7 +18,8 @@ doctypes:
 
 search:
   modules: [CRM]
-  keep: [Contract, Contract Template, Appointment, Appointment Booking Settings, Campaign, Market Segment]
+  # CRM Settings holds the Frappe CRM synchronisation, which sites leaving the built-in CRM need.
+  keep: [Contract, Contract Template, Appointment, Appointment Booking Settings, Campaign, Market Segment, CRM Settings]
 
 dock:
   erpnext: [CRM]

@@ -38,32 +38,21 @@ function a_la_carte_route_parts(route) {
 	});
 }
 
-// Read from the boot on each search, so a feature switched on the À la carte page applies at once.
-function a_la_carte_hidden_matcher() {
-	const hidden = frappe.boot?.a_la_carte_hidden_from_search || {};
-	if (a_la_carte_hidden_matcher.for !== hidden) {
-		a_la_carte_hidden_matcher.for = hidden;
-		a_la_carte_hidden_matcher.names = new Set(Object.values(hidden).flat());
-		a_la_carte_hidden_matcher.workspace_labels = null;
-	}
-	return a_la_carte_hidden_matcher;
-}
-
-function a_la_carte_is_hidden(suggestion) {
-	const matcher = a_la_carte_hidden_matcher();
-	if (!matcher.names.size) return false;
-
-	matcher.workspace_labels ??= a_la_carte_hidden_workspace_labels(matcher.for);
-	return (
-		matcher.names.has(suggestion?.match) ||
-		a_la_carte_route_parts(suggestion?.route).some((part) => matcher.names.has(part)) ||
-		matcher.workspace_labels.has(suggestion?.value)
-	);
-}
-
 function a_la_carte_filter_search_suggestions() {
+	const hidden = frappe.boot?.a_la_carte_hidden_from_search || {};
+	const names = new Set(Object.values(hidden).flat());
 	const search_sources = frappe.search?.utils;
-	if (!search_sources) return;
+	if (!names.size || !search_sources) return;
+
+	let workspace_labels;
+	const is_hidden = (suggestion) => {
+		workspace_labels ??= a_la_carte_hidden_workspace_labels(hidden);
+		return (
+			names.has(suggestion?.match) ||
+			a_la_carte_route_parts(suggestion?.route).some((part) => names.has(part)) ||
+			workspace_labels.has(suggestion?.value)
+		);
+	};
 
 	for (const source of A_LA_CARTE_SUGGESTION_SOURCES) {
 		const original = search_sources[source];
@@ -72,7 +61,7 @@ function a_la_carte_filter_search_suggestions() {
 		search_sources[source] = function (...args) {
 			const suggestions = original.apply(this, args);
 			return Array.isArray(suggestions)
-				? suggestions.filter((suggestion) => !a_la_carte_is_hidden(suggestion))
+				? suggestions.filter((suggestion) => !is_hidden(suggestion))
 				: suggestions;
 		};
 	}

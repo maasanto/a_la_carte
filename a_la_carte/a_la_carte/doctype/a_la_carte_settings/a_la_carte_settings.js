@@ -39,15 +39,8 @@ frappe.ui.form.on("A La Carte Settings", {
 	refresh(frm) {
 		frm.disable_save();
 		render_menu(frm);
-		refresh_hidden_from_search(frm);
 	},
 });
-
-// The search bar reads this from the boot, which the page would otherwise keep until a reload.
-function refresh_hidden_from_search(frm) {
-	const hidden = frm.doc.hidden_from_search;
-	frappe.boot.a_la_carte_hidden_from_search = typeof hidden === "string" ? JSON.parse(hidden || "{}") : hidden || {};
-}
 
 function render_menu(frm) {
 	frappe.dom.set_style(MENU_STYLE, "a-la-carte-menu");
@@ -141,7 +134,10 @@ async function toggle_feature(frm, row, $card, enabled) {
 			method: "a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings.set_feature_enabled",
 			args: { feature: row.feature, enabled },
 		});
-	} finally {
+	} catch {
 		await frm.reload_doc();
+		return;
 	}
+	// The dock, the sidebars, the search bar and every form's fields were loaded with the page.
+	window.location.reload();
 }

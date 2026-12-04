@@ -5,7 +5,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from a_la_carte.features import get_features, with_dependents
-from a_la_carte.reconcile import describe_skipped, reconcile
+from a_la_carte.reconcile import describe_skipped, get_stored_hidden_from_search, reconcile
 
 
 class ALaCarteSettings(Document):
@@ -71,8 +71,7 @@ class ALaCarteSettings(Document):
 
 
 def add_hidden_from_search_to_boot(bootinfo):
-	hidden = frappe.db.get_single_value("A La Carte Settings", "hidden_from_search")
-	bootinfo.a_la_carte_hidden_from_search = json.loads(hidden) if hidden else {}
+	bootinfo.a_la_carte_hidden_from_search = get_stored_hidden_from_search()
 
 
 @frappe.whitelist()

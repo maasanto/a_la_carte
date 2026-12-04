@@ -39,8 +39,15 @@ frappe.ui.form.on("A La Carte Settings", {
 	refresh(frm) {
 		frm.disable_save();
 		render_menu(frm);
+		refresh_hidden_from_search(frm);
 	},
 });
+
+// The search bar reads this from the boot, which the page would otherwise keep until a reload.
+function refresh_hidden_from_search(frm) {
+	const hidden = frm.doc.hidden_from_search;
+	frappe.boot.a_la_carte_hidden_from_search = typeof hidden === "string" ? JSON.parse(hidden || "{}") : hidden || {};
+}
 
 function render_menu(frm) {
 	frappe.dom.set_style(MENU_STYLE, "a-la-carte-menu");
@@ -89,9 +96,8 @@ function feature_card(frm, row) {
 
 function dependency_badges(frm, row) {
 	const rows = frm.doc.features || [];
-	const required = (row.requires || "").split(",").filter(Boolean);
-	const needs = rows.filter((other) => required.includes(other.feature));
-	const dependents = rows.filter((other) => (other.requires || "").split(",").includes(row.feature));
+	const needs = rows.filter((other) => requirements_of(row).includes(other.feature));
+	const dependents = rows.filter((other) => requirements_of(other).includes(row.feature));
 
 	const badge = (label, title) =>
 		`<span class="es-badge" data-size="sm" data-variant="outline" title="${frappe.utils.escape_html(title)}">
@@ -114,10 +120,13 @@ function dependency_badges(frm, row) {
 	return badges.length ? `<span class="alc-card-links">${badges.join("")}</span>` : "";
 }
 
+function requirements_of(row) {
+	return (row.requires || "").split(",").filter(Boolean);
+}
+
 function turned_off_requirements(frm, row) {
-	const required = (row.requires || "").split(",").filter(Boolean);
 	return (frm.doc.features || [])
-		.filter((other) => required.includes(other.feature) && !other.enabled)
+		.filter((other) => requirements_of(row).includes(other.feature) && !other.enabled)
 		.map((other) => __(other.title));
 }
 

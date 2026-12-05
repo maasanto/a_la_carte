@@ -103,7 +103,9 @@ def apply(change: Change) -> bool:
 	else:
 		read, write = VALUE_KINDS[change.kind]
 		previous_value = read(change)
-		if str(previous_value) == change.value:
+		# A record already at the value is logged anyway: if an admin turns it back on while the
+		# feature is off, the next reconcile sees it as handled and leaves it alone.
+		if str(previous_value) == change.value and change.kind != "Record":
 			return True
 		write(change, change.value)
 

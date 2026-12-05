@@ -10,6 +10,7 @@ from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings impor
 	set_feature_enabled,
 )
 from a_la_carte.features import Change, get_features
+from a_la_carte.portal import read_portal_menu_entry, write_portal_menu_entry
 from a_la_carte.reconcile import (
 	get_app_rail,
 	get_global_search_doctypes,
@@ -21,6 +22,7 @@ from a_la_carte.reconcile import (
 
 STOCK_DOCK_ENTRY = Change("stock", "Dock", "Dock", "erpnext", "Sidebar|Stock|", "1")
 DELIVERY_NOTE_IN_SELLING = Change("stock", "Sidebar", "Sidebar", "Selling", "Delivery Note", "1")
+SHIPMENTS_IN_PORTAL = Change("stock", "Portal Menu", "Portal Settings", "/shipments", "enabled", "0")
 
 
 def get_field(doctype: str, fieldname: str):
@@ -96,6 +98,7 @@ def snapshot_site() -> dict:
 		"global_search": get_global_search_doctypes(),
 		"disabled_reports": frappe.get_all("Report", filters={"disabled": 1}, pluck="name", order_by="name"),
 		"reports_modified": frappe.get_all("Report", fields=["name", "modified"], order_by="name"),
+		"portal_menu": frappe.get_all("Portal Menu Item", fields=["name", "enabled"], order_by="name"),
 	}
 
 
@@ -310,3 +313,36 @@ class TestStockFeature(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertTrue(frappe.db.exists("Property Setter", {"doc_type": "Item", "field_name": "safety_stock"}))
 		self.assertEqual(get_selling_setting("dn_required"), "Yes")
+
+
+class TestPortalMenu(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+		write_portal_menu_entry(SHIPMENTS_IN_PORTAL, 1)
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_turning_stock_off_disables_its_portal_entry_and_on_restores_it(self):
+		set_feature_enabled("stock", False)
+		self.assertEqual(read_portal_menu_entry(SHIPMENTS_IN_PORTAL), 0)
+
+		set_feature_enabled("stock", True)
+		self.assertEqual(read_portal_menu_entry(SHIPMENTS_IN_PORTAL), 1)
+
+	def test_an_entry_the_admin_enabled_while_stock_was_off_stays_enabled(self):
+		set_feature_enabled("stock", False)
+		write_portal_menu_entry(SHIPMENTS_IN_PORTAL, 1)
+
+		set_feature_enabled("stock", True)
+		self.assertEqual(read_portal_menu_entry(SHIPMENTS_IN_PORTAL), 1)
+
+	def test_an_entry_the_admin_disabled_before_stays_disabled(self):
+		write_portal_menu_entry(SHIPMENTS_IN_PORTAL, 0)
+
+		set_feature_enabled("stock", False)
+		set_feature_enabled("stock", True)
+		self.assertEqual(read_portal_menu_entry(SHIPMENTS_IN_PORTAL), 0)
+
+	def test_an_unknown_route_is_reported_missing(self):
+		self.assertFalse(target_exists(SHIPMENTS_IN_PORTAL._replace(target="/no-such-route")))

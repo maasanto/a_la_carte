@@ -1,7 +1,9 @@
+import json
 import re
 from pathlib import Path
 
 import frappe
+from frappe.desk.doctype.custom_workspace.custom_workspace import upsert_content_customization
 from frappe.desk.doctype.global_search_settings.global_search_settings import update_global_search_doctypes
 from frappe.desk.form.meta import get_meta as get_form_meta
 from frappe.tests import IntegrationTestCase
@@ -20,6 +22,7 @@ from a_la_carte.reconcile import (
 	sync_and_reconcile,
 	target_exists,
 )
+from a_la_carte.workspace_blocks import block_key, get_layout
 
 STOCK_DOCK_ENTRY = Change("stock", "Dock", "Dock", "erpnext", "Sidebar|Stock|", "1")
 DELIVERY_NOTE_IN_SELLING = Change("stock", "Sidebar", "Sidebar", "Selling", "Delivery Note", "1")
@@ -115,6 +118,17 @@ def snapshot_site() -> dict:
 		"global_search": get_global_search_doctypes(),
 		"disabled_reports": frappe.get_all("Report", filters={"disabled": 1}, pluck="name", order_by="name"),
 		"reports_modified": frappe.get_all("Report", fields=["name", "modified"], order_by="name"),
+		"workspace_layers": frappe.get_all("Custom Workspace", fields=["name", "content"], order_by="name"),
+		"dashboards": {name: get_dashboard_rows(name) for name in frappe.get_all("Dashboard", pluck="name")},
+	}
+
+
+def get_dashboard_rows(dashboard: str) -> dict:
+	doc = frappe.get_doc("Dashboard", dashboard)
+	return {
+		"modified": doc.modified,
+		"charts": [(row.chart, row.width) for row in doc.charts],
+		"cards": [row.card for row in doc.cards],
 		"alerts": [
 			frappe.get_all(doctype, fields=["name", "enabled", "modified"], order_by="name")
 			for doctype in ("Notification", "Auto Email Report")
@@ -392,6 +406,16 @@ class TestStockFeature(IntegrationTestCase):
 		self.assertEqual(get_selling_setting("dn_required"), "Yes")
 
 
+STOCK_VALUE_ON_HOME = "number_card|Total Stock Value"
+ITEMS_ON_HOME = "number_card|Total Active Items"
+DELIVERIES_CHART = ("Top Customers", "Half")
+
+
+def get_block_keys(workspace: str) -> list[str]:
+	return [block_key(block) for block in get_layout(workspace)]
+
+
+class TestWorkspaceBlocks(IntegrationTestCase):
 def make_notification(subject: str, document_type: str) -> str:
 	return (
 		frappe.get_doc(
@@ -425,6 +449,65 @@ class TestAlerts(IntegrationTestCase):
 
 	def tearDown(self):
 		turn_every_feature_on()
+		frappe.delete_doc_if_exists("Custom Workspace", "Home")
+
+	def test_turning_stock_off_hides_its_blocks_and_turning_it_on_restores_them(self):
+		home_before = get_layout("Home")
+		selling_dashboard_before = get_dashboard_rows("Selling")
+		self.assertIn(STOCK_VALUE_ON_HOME, get_block_keys("Home"))
+		self.assertIn(DELIVERIES_CHART, selling_dashboard_before["charts"])
+
+		set_feature_enabled("stock", False)
+
+		self.assertNotIn(STOCK_VALUE_ON_HOME, get_block_keys("Home"))
+		self.assertIn(ITEMS_ON_HOME, get_block_keys("Home"))
+		self.assertNotIn(DELIVERIES_CHART, get_dashboard_rows("Selling")["charts"])
+		self.assertEqual(json.loads(frappe.db.get_value("Workspace", "Home", "content")), home_before)
+
+		set_feature_enabled("stock", True)
+
+		self.assertEqual(get_layout("Home"), home_before)
+		self.assertFalse(frappe.db.exists("Custom Workspace", "Home"))
+		self.assertEqual(get_dashboard_rows("Selling"), selling_dashboard_before)
+
+	def test_a_block_an_admin_added_survives_a_round_trip(self):
+		note = {"id": "acmenote01", "type": "paragraph", "data": {"text": "Acme team notes", "col": 12}}
+		admin_layout = [note, *get_layout("Home")]
+		upsert_content_customization("Home", admin_layout, {})
+		admin_layout = get_layout("Home")
+
+		set_feature_enabled("stock", False)
+
+		self.assertIn("paragraph|None", get_block_keys("Home"))
+		self.assertNotIn(STOCK_VALUE_ON_HOME, get_block_keys("Home"))
+
+		set_feature_enabled("stock", True)
+
+		self.assertEqual(get_layout("Home"), admin_layout)
+
+	def test_an_upgrade_while_off_reaches_the_workspace_once_back_on(self):
+		shipped = frappe.db.get_value("Workspace", "Home", "content")
+		upgraded = [*json.loads(shipped), {"id": "newinrelease", "type": "spacer", "data": {"col": 12}}]
+		self.addCleanup(frappe.db.set_value, "Workspace", "Home", "content", shipped, update_modified=False)
+
+		set_feature_enabled("stock", False)
+		frappe.db.set_value("Workspace", "Home", "content", json.dumps(upgraded), update_modified=False)
+		set_feature_enabled("stock", True)
+
+		self.assertFalse(frappe.db.exists("Custom Workspace", "Home"))
+		self.assertEqual(get_layout("Home"), upgraded)
+
+	def test_a_layout_an_admin_changes_while_off_is_kept(self):
+		set_feature_enabled("stock", False)
+		layout = get_layout("Home")
+		upsert_content_customization("Home", [*layout[1:], layout[0]], {})
+		admin_keys = get_block_keys("Home")
+
+		set_feature_enabled("stock", True)
+
+		keys = get_block_keys("Home")
+		self.assertIn(STOCK_VALUE_ON_HOME, keys)
+		self.assertEqual([key for key in keys if key != STOCK_VALUE_ON_HOME], admin_keys)
 
 	def test_stock_alerts_stop_while_stock_is_off_unless_an_admin_wants_them(self):
 		warehouse_alert = make_notification("Example Warehouse Alert", "Warehouse")

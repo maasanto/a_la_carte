@@ -46,7 +46,9 @@ graph LR
 
 ### Compatibility
 
-À la carte targets the `develop` branch of [Frappe](https://github.com/frappe/frappe) and [ERPNext](https://github.com/frappe/erpnext). It also runs on [Dokos](https://gitlab.com/dokos/dokos), the French fork of ERPNext.
+À la carte targets the `develop` branch of [Frappe](https://github.com/frappe/frappe) and [ERPNext](https://github.com/frappe/erpnext). It also runs on [Dokos](https://gitlab.com/dokos/dokos), the French fork of ERPNext, on its `develop` branch and on v5: `a_la_carte/sidebar_layers.py` is where the two sidebars' layer models differ.
+
+On v5 a sidebar layer stores the whole arrangement rather than only what differs from the layer below, so a sidebar a feature hides keeps the arrangement it had while the feature was off; the layer is dropped again when the feature comes back, unless the site changed it in the meantime.
 
 ## Installation
 
@@ -64,6 +66,7 @@ Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hi
 - `requires` lists features this one cannot work without: it is off whenever one of them is off.
 - `search` names the modules whose doctypes, reports, pages and workspaces leave the search bar, global search and the report list, with `keep` for what stays (Stock keeps Item and Price List) and `doctypes` or `reports` for extras from other modules.
 - `hide_if_present` lists fields only some installs have, such as fields another app or a fork like Dokos adds. They are hidden where they exist and ignored elsewhere.
+- `settings_if_present` does the same for the values under `settings`: a setting a fork or an older release does not ship is set where it exists.
 
 The tests fail when a feature names a field, setting, dock entry or sidebar item that does not exist, or hides a mandatory field without a default. Run them after every upgrade:
 

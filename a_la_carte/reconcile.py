@@ -12,15 +12,15 @@ import json
 
 import frappe
 from frappe import _
-from frappe.desk.doctype.custom_sidebar.address import SidebarAddress
-from frappe.desk.doctype.custom_sidebar.custom_sidebar import (
-	arrangement_of,
-	drop_layers_saying_nothing,
-	write_layer,
-)
 from frappe.desk.doctype.dock.dock import _save_layer, dock_key, get_dock, resolve_app_dock
 
 from a_la_carte.features import Change, get_features
+from a_la_carte.sidebar_layers import (
+	SidebarAddress,
+	arrangement_of,
+	drop_layer_saying_nothing,
+	write_layer,
+)
 
 LEDGER_DOCTYPE = "A La Carte Change"
 
@@ -267,10 +267,7 @@ def write_sidebar_item(change: Change, hidden):
 	]
 	clear_cache_on_rollback()
 	write_layer(address, None, items)
-
-	layer = address.layer(None)
-	if layer:
-		drop_layers_saying_nothing([layer.name])
+	drop_layer_saying_nothing(address, None)
 
 
 VALUE_KINDS = {

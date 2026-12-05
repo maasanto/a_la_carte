@@ -3,6 +3,7 @@ from pathlib import Path
 
 import frappe
 from frappe.desk.doctype.global_search_settings.global_search_settings import update_global_search_doctypes
+from frappe.desk.form.meta import get_meta as get_form_meta
 from frappe.tests import IntegrationTestCase
 
 from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings import (
@@ -212,6 +213,38 @@ class TestSearch(IntegrationTestCase):
 def turn_every_feature_on():
 	for feature in get_features():
 		set_feature_enabled(feature.name, True)
+
+
+def get_connections(doctype: str) -> dict[str, list[str]]:
+	dashboard = get_form_meta(doctype).get("__dashboard")
+	return {group["label"]: group["items"] for group in dashboard["transactions"]}
+
+
+class TestConnections(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_a_turned_off_feature_leaves_the_connections_tab(self):
+		self.assertIn("Delivery Note", get_connections("Customer")["Orders"])
+		self.assertEqual(get_connections("Customer")["Projects"], ["Project"])
+
+		set_feature_enabled("stock", False)
+		set_feature_enabled("projects", False)
+
+		connections = get_connections("Customer")
+		self.assertNotIn("Delivery Note", connections["Orders"])
+		self.assertIn("Sales Invoice", connections["Orders"])
+		self.assertNotIn("Projects", connections)
+		self.assertNotIn("Pick List", get_connections("Sales Order")["Fulfillment"])
+
+		set_feature_enabled("stock", True)
+		set_feature_enabled("projects", True)
+
+		self.assertIn("Delivery Note", get_connections("Customer")["Orders"])
+		self.assertEqual(get_connections("Customer")["Projects"], ["Project"])
 
 
 class TestEveryFeature(IntegrationTestCase):

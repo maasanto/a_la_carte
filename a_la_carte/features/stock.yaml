@@ -93,3 +93,10 @@ dock:
 sidebar:
   Selling: [Delivery Note]
   Buying: [Purchase Receipt]
+
+# Buttons ERPNext adds to these forms, by their English label, in any group (Create, Get Items From).
+buttons:
+  Sales Order: [Delivery Note, Pick List, Material Request]
+  Sales Invoice: [Delivery Note]
+  Purchase Order: [Purchase Receipt, Material Request]
+  Purchase Invoice: [Purchase Receipt, Landed Cost Voucher]

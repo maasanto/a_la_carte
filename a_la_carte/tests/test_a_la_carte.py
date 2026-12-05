@@ -1,7 +1,9 @@
+import json
 import re
 from pathlib import Path
 
 import frappe
+from frappe.desk.doctype.custom_workspace.custom_workspace import upsert_content_customization
 from frappe.desk.doctype.global_search_settings.global_search_settings import update_global_search_doctypes
 from frappe.desk.form.meta import get_meta as get_form_meta
 from frappe.tests import IntegrationTestCase
@@ -10,6 +12,7 @@ from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings impor
 	add_hidden_from_search_to_boot,
 	set_feature_enabled,
 )
+from a_la_carte.buttons import add_hidden_buttons_to_boot, get_forms_with_buttons
 from a_la_carte.features import Change, get_features
 from a_la_carte.reconcile import (
 	get_app_rail,
@@ -20,6 +23,7 @@ from a_la_carte.reconcile import (
 	target_exists,
 )
 from a_la_carte.sidebar_layers import SidebarAddress, arrangement_of, write_layer
+from a_la_carte.workspace_blocks import block_key, get_layout
 
 STOCK_DOCK_ENTRY = Change("stock", "Dock", "Dock", "erpnext", "Sidebar|Stock|", "1")
 DELIVERY_NOTE_IN_SELLING = Change("stock", "Sidebar", "Sidebar", "Selling", "Delivery Note", "1")
@@ -66,6 +70,23 @@ class TestFeatureDefinitions(IntegrationTestCase):
 		self.assertEqual(drawn_edges, {(required, f.name) for f in features for required in f.requires})
 		self.assertEqual(drawn_features, {f.name for f in features})
 
+	def test_every_form_with_buttons_exists(self):
+		missing = [doctype for doctype in get_forms_with_buttons() if not frappe.db.exists("DocType", doctype)]
+		self.assertEqual(missing, [])
+
+	def test_every_button_label_is_in_its_form_script(self):
+		"""A renamed label would quietly bring the button back. Only buttons the form's own script adds
+		can be named: one added by a shared controller such as transaction.js is not in its script."""
+		missing = [
+			f"{feature.name}: {doctype} > {label}"
+			for feature in get_features()
+			for doctype, labels in feature.definition.get("buttons", {}).items()
+			if frappe.db.exists("DocType", doctype)
+			for label in labels
+			if f'__("{label}")' not in (get_form_meta(doctype, cached=False).get("__js") or "")
+		]
+		self.assertEqual(missing, [])
+
 	def test_no_mandatory_field_is_hidden_without_a_default(self):
 		mandatory = []
 		for feature in get_features():
@@ -98,6 +119,21 @@ def snapshot_site() -> dict:
 		"global_search": get_global_search_doctypes(),
 		"disabled_reports": frappe.get_all("Report", filters={"disabled": 1}, pluck="name", order_by="name"),
 		"reports_modified": frappe.get_all("Report", fields=["name", "modified"], order_by="name"),
+		"workspace_layers": frappe.get_all("Custom Workspace", fields=["name", "content"], order_by="name"),
+		"dashboards": {name: get_dashboard_rows(name) for name in frappe.get_all("Dashboard", pluck="name")},
+	}
+
+
+def get_dashboard_rows(dashboard: str) -> dict:
+	doc = frappe.get_doc("Dashboard", dashboard)
+	return {
+		"modified": doc.modified,
+		"charts": [(row.chart, row.width) for row in doc.charts],
+		"cards": [row.card for row in doc.cards],
+		"alerts": [
+			frappe.get_all(doctype, fields=["name", "enabled", "modified"], order_by="name")
+			for doctype in ("Notification", "Auto Email Report")
+		],
 	}
 
 
@@ -227,6 +263,13 @@ def turn_every_feature_on():
 		set_feature_enabled(feature.name, True)
 
 
+def get_hidden_buttons_in_boot() -> dict:
+	bootinfo = frappe._dict()
+	add_hidden_buttons_to_boot(bootinfo)
+	return bootinfo.a_la_carte_hidden_buttons
+
+
+class TestButtons(IntegrationTestCase):
 def get_connections(doctype: str) -> dict[str, list[str]]:
 	dashboard = get_form_meta(doctype).get("__dashboard")
 	return {group["label"]: group["items"] for group in dashboard["transactions"]}
@@ -239,6 +282,24 @@ class TestConnections(IntegrationTestCase):
 	def tearDown(self):
 		turn_every_feature_on()
 
+	def test_turning_stock_off_takes_its_buttons_off_the_sales_order(self):
+		self.assertEqual(get_hidden_buttons_in_boot(), {})
+
+		set_feature_enabled("stock", False)
+
+		hidden = get_hidden_buttons_in_boot()["Sales Order"]
+		self.assertIn("Delivery Note", hidden)
+		self.assertIn("Work Order", hidden)
+		self.assertNotIn("Sales Invoice", hidden)
+
+		set_feature_enabled("stock", True)
+
+		self.assertEqual(get_hidden_buttons_in_boot(), {})
+
+	def test_every_form_with_buttons_loads_the_script_that_drops_them(self):
+		for doctype in get_forms_with_buttons():
+			with self.subTest(doctype=doctype):
+				self.assertIn("a_la_carte_hidden_buttons", get_form_meta(doctype, cached=False).get("__js"))
 	def test_a_turned_off_feature_leaves_the_connections_tab(self):
 		self.assertIn("Delivery Note", get_connections("Customer")["Orders"])
 		self.assertEqual(get_connections("Customer")["Projects"], ["Project"])
@@ -382,3 +443,147 @@ class TestStockFeature(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertTrue(frappe.db.exists("Property Setter", {"doc_type": "Item", "field_name": "safety_stock"}))
 		self.assertEqual(get_selling_setting("dn_required"), "Yes")
+
+
+STOCK_VALUE_ON_HOME = "number_card|Total Stock Value"
+ITEMS_ON_HOME = "number_card|Total Active Items"
+DELIVERIES_CHART = ("Top Customers", "Half")
+
+
+def get_block_keys(workspace: str) -> list[str]:
+	return [block_key(block) for block in get_layout(workspace)]
+
+
+class TestWorkspaceBlocks(IntegrationTestCase):
+def make_notification(subject: str, document_type: str) -> str:
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Notification",
+				"subject": subject,
+				"document_type": document_type,
+				"event": "New",
+				"channel": "System Notification",
+				"recipients": [{"receiver_by_role": "System Manager"}],
+			}
+		)
+		.insert()
+		.name
+	)
+
+
+def is_enabled(doctype: str, name: str) -> bool:
+	return bool(frappe.db.get_value(doctype, name, "enabled"))
+
+
+def set_record_enabled(doctype: str, name: str, enabled: bool):
+	record = frappe.get_doc(doctype, name)
+	record.enabled = int(enabled)
+	record.save()
+
+
+class TestAlerts(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+		frappe.delete_doc_if_exists("Custom Workspace", "Home")
+
+	def test_turning_stock_off_hides_its_blocks_and_turning_it_on_restores_them(self):
+		home_before = get_layout("Home")
+		selling_dashboard_before = get_dashboard_rows("Selling")
+		self.assertIn(STOCK_VALUE_ON_HOME, get_block_keys("Home"))
+		self.assertIn(DELIVERIES_CHART, selling_dashboard_before["charts"])
+
+		set_feature_enabled("stock", False)
+
+		self.assertNotIn(STOCK_VALUE_ON_HOME, get_block_keys("Home"))
+		self.assertIn(ITEMS_ON_HOME, get_block_keys("Home"))
+		self.assertNotIn(DELIVERIES_CHART, get_dashboard_rows("Selling")["charts"])
+		self.assertEqual(json.loads(frappe.db.get_value("Workspace", "Home", "content")), home_before)
+
+		set_feature_enabled("stock", True)
+
+		self.assertEqual(get_layout("Home"), home_before)
+		self.assertFalse(frappe.db.exists("Custom Workspace", "Home"))
+		self.assertEqual(get_dashboard_rows("Selling"), selling_dashboard_before)
+
+	def test_a_block_an_admin_added_survives_a_round_trip(self):
+		note = {"id": "acmenote01", "type": "paragraph", "data": {"text": "Acme team notes", "col": 12}}
+		admin_layout = [note, *get_layout("Home")]
+		upsert_content_customization("Home", admin_layout, {})
+		admin_layout = get_layout("Home")
+
+		set_feature_enabled("stock", False)
+
+		self.assertIn("paragraph|None", get_block_keys("Home"))
+		self.assertNotIn(STOCK_VALUE_ON_HOME, get_block_keys("Home"))
+
+		set_feature_enabled("stock", True)
+
+		self.assertEqual(get_layout("Home"), admin_layout)
+
+	def test_an_upgrade_while_off_reaches_the_workspace_once_back_on(self):
+		shipped = frappe.db.get_value("Workspace", "Home", "content")
+		upgraded = [*json.loads(shipped), {"id": "newinrelease", "type": "spacer", "data": {"col": 12}}]
+		self.addCleanup(frappe.db.set_value, "Workspace", "Home", "content", shipped, update_modified=False)
+
+		set_feature_enabled("stock", False)
+		frappe.db.set_value("Workspace", "Home", "content", json.dumps(upgraded), update_modified=False)
+		set_feature_enabled("stock", True)
+
+		self.assertFalse(frappe.db.exists("Custom Workspace", "Home"))
+		self.assertEqual(get_layout("Home"), upgraded)
+
+	def test_a_layout_an_admin_changes_while_off_is_kept(self):
+		set_feature_enabled("stock", False)
+		layout = get_layout("Home")
+		upsert_content_customization("Home", [*layout[1:], layout[0]], {})
+		admin_keys = get_block_keys("Home")
+
+		set_feature_enabled("stock", True)
+
+		keys = get_block_keys("Home")
+		self.assertIn(STOCK_VALUE_ON_HOME, keys)
+		self.assertEqual([key for key in keys if key != STOCK_VALUE_ON_HOME], admin_keys)
+
+	def test_stock_alerts_stop_while_stock_is_off_unless_an_admin_wants_them(self):
+		warehouse_alert = make_notification("Example Warehouse Alert", "Warehouse")
+		batch_alert = make_notification("Example Batch Alert", "Batch")
+		item_alert = make_notification("Example Item Alert", "Item")
+		already_off = make_notification("Example Pick List Alert", "Pick List")
+		set_record_enabled("Notification", already_off, False)
+		stock_email = frappe.get_doc(
+			{
+				"doctype": "Auto Email Report",
+				"report": "Stock Projected Qty",
+				"user": "Administrator",
+				"email_to": "john.doe@example.com",
+				"frequency": "Weekly",
+				"format": "HTML",
+			}
+		).insert()
+
+		set_feature_enabled("stock", False)
+
+		self.assertFalse(is_enabled("Notification", warehouse_alert))
+		self.assertFalse(is_enabled("Notification", batch_alert))
+		self.assertTrue(is_enabled("Notification", item_alert))
+		self.assertFalse(is_enabled("Auto Email Report", stock_email.name))
+
+		set_record_enabled("Notification", warehouse_alert, True)
+		set_record_enabled("Notification", already_off, True)
+		created_while_off = make_notification("Example Serial No Alert", "Serial No")
+		sync_and_reconcile()
+
+		self.assertTrue(is_enabled("Notification", warehouse_alert))
+		self.assertTrue(is_enabled("Notification", already_off))
+		self.assertTrue(is_enabled("Notification", created_while_off))
+		self.assertFalse(is_enabled("Notification", batch_alert))
+
+		set_feature_enabled("stock", True)
+
+		self.assertTrue(is_enabled("Notification", warehouse_alert))
+		self.assertTrue(is_enabled("Notification", batch_alert))
+		self.assertTrue(is_enabled("Auto Email Report", stock_email.name))

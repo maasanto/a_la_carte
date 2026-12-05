@@ -1,3 +1,5 @@
+from a_la_carte.connections import get_doctypes_with_connections
+
 app_name = "a_la_carte"
 app_title = "À la carte"
 app_publisher = "Antoine Maas"
@@ -25,6 +27,10 @@ before_uninstall = "a_la_carte.reconcile.turn_every_feature_back_on"
 
 app_include_js = "/assets/a_la_carte/js/search_filter.js"
 boot_session = "a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings.add_hidden_from_search_to_boot"
+
+override_doctype_dashboards = {
+	doctype: ["a_la_carte.connections.hide_turned_off_doctypes"] for doctype in get_doctypes_with_connections()
+}
 
 doc_events = {
 	"Global Search Settings": {

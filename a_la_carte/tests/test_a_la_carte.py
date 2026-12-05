@@ -121,6 +121,10 @@ def snapshot_site() -> dict:
 		"reports_modified": frappe.get_all("Report", fields=["name", "modified"], order_by="name"),
 		"workspace_layers": frappe.get_all("Custom Workspace", fields=["name", "content"], order_by="name"),
 		"dashboards": {name: get_dashboard_rows(name) for name in frappe.get_all("Dashboard", pluck="name")},
+		"alerts": [
+			frappe.get_all(doctype, fields=["name", "enabled", "modified"], order_by="name")
+			for doctype in ("Notification", "Auto Email Report")
+		],
 	}
 
 
@@ -130,10 +134,6 @@ def get_dashboard_rows(dashboard: str) -> dict:
 		"modified": doc.modified,
 		"charts": [(row.chart, row.width) for row in doc.charts],
 		"cards": [row.card for row in doc.cards],
-		"alerts": [
-			frappe.get_all(doctype, fields=["name", "enabled", "modified"], order_by="name")
-			for doctype in ("Notification", "Auto Email Report")
-		],
 	}
 
 

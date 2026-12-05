@@ -16,6 +16,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 - **Respects your customizations**: a field you already customized is left alone, and a setting you change while a feature is off is kept when it comes back.
 - **Survives upgrades**: after every migrate the site is brought back in line with your choices, and fields an upgrade adds to a hidden feature are hidden too.
 - **Out of search too**: a feature that is off leaves the search bar (Ctrl+K) and global search, and its reports are disabled.
+- **No stray alerts**: the notifications on its doctypes and the auto email reports of its reports are disabled while it is off. One you enable or create meanwhile is left as you set it.
 - **Built on what Frappe already has**: property setters, settings, and the site layers of the dock and sidebars. No core file is patched.
 
 ### Features on the menu

@@ -4,9 +4,9 @@ from typing import NamedTuple
 import frappe
 import yaml
 
-from a_la_carte.workspace_blocks import get_block_changes
-from a_la_carte.onboarding import get_onboarding_changes
 from a_la_carte.alerts import get_alert_changes
+from a_la_carte.onboarding import get_onboarding_changes
+from a_la_carte.workspace_blocks import get_block_changes
 
 FEATURES_FOLDER = Path(__file__).parent / "features"
 

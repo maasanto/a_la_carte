@@ -84,10 +84,22 @@ class Feature(NamedTuple):
 		]
 
 	def get_setting_changes(self) -> list[Change]:
-		return [
+		"""`settings_if_present` names settings only some installs have, as `hide_if_present` does
+		for fields. Applying one the site lacks is already skipped (`target_exists`), but naming it
+		where it does not exist fails the guard that every target exists, and reading the value back
+		after a migrate fails the same way. A feature says here which of its settings a fork or an
+		older release may not ship."""
+
+		changes = [
 			self.change("Setting", doctype, fieldname, "value", value)
 			for doctype, values in self.definition.get("settings", {}).items()
 			for fieldname, value in values.items()
+		]
+		return changes + [
+			self.change("Setting", doctype, fieldname, "value", value)
+			for doctype, values in self.definition.get("settings_if_present", {}).items()
+			for fieldname, value in values.items()
+			if frappe.get_meta(doctype).has_field(fieldname)
 		]
 
 	def get_navigation_changes(self) -> list[Change]:

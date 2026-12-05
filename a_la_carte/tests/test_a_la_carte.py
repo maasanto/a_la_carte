@@ -438,6 +438,19 @@ class TestStockFeature(IntegrationTestCase):
 		self.assertTrue(get_field("Sales Order Item", "warehouse").hidden)
 		self.assertEqual(frappe.db.count("A La Carte Change"), changes)
 
+	def test_migrate_drops_a_change_whose_setting_an_upgrade_removed(self):
+		set_feature_enabled("stock", False)
+		changes = frappe.db.count("A La Carte Change")
+		removed_setting = Change("stock", "Setting", "Selling Settings", "removed_since", "value", "1")
+		frappe.get_doc({"doctype": "A La Carte Change", **removed_setting._asdict(), "previous_value": "0"}).insert(
+			ignore_permissions=True
+		)
+
+		sync_and_reconcile()
+
+		self.assertFalse(frappe.db.exists("A La Carte Change", {"target": "removed_since"}))
+		self.assertEqual(frappe.db.count("A La Carte Change"), changes)
+
 	def test_an_admin_choice_survives_a_round_trip(self):
 		frappe.make_property_setter(
 			{"doctype": "Item", "fieldname": "safety_stock", "property": "hidden", "value": "0"},

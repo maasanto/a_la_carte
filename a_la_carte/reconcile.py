@@ -128,6 +128,9 @@ def revert(change: Change, previous_value: str | None):
 			frappe.db.delete("Property Setter", {"name": property_setter.name})
 		return
 
+	if not target_exists(change):
+		return
+
 	read, write = VALUE_KINDS[change.kind]
 	if str(read(change)) == change.value:
 		write(change, previous_value)

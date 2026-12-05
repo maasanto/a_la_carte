@@ -301,6 +301,50 @@ class TestButtons(IntegrationTestCase):
 				self.assertIn("a_la_carte_hidden_buttons", get_form_meta(doctype, cached=False).get("__js"))
 
 
+ERPNEXT_PARTY_TYPES = {
+	("Quotation", "quotation_to"): ["Customer", "Lead", "Prospect", "CRM Deal"],
+	("Appointment", "appointment_with"): ["Customer", "Lead"],
+}
+
+
+def get_party_type_options(doctype: str, fieldname: str) -> list[str]:
+	"""What a party type dropdown lists: the filter ERPNext's form script sets, with the field's
+	`link_filters` merged over it the way the link control merges them."""
+	filters = {"name": ["in", ERPNEXT_PARTY_TYPES[doctype, fieldname]]}
+	for _doctype, field, operator, value in json.loads(get_field(doctype, fieldname).link_filters or "[]"):
+		filters[field] = [operator, value]
+	return frappe.get_all("DocType", filters=filters, pluck="name")
+
+
+class TestPartyTypes(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_erpnext_still_offers_party_types_through_a_name_filter(self):
+		"""The CRM feature filters on the module because this filter takes the `name` key."""
+		for (doctype, _fieldname), party_types in ERPNEXT_PARTY_TYPES.items():
+			with self.subTest(doctype=doctype):
+				script = get_form_meta(doctype, cached=False).get("__js")
+				self.assertIn(f'name: ["in", {json.dumps(party_types)}]', script)
+
+	def test_turning_crm_off_takes_lead_and_prospect_out_of_party_types(self):
+		for doctype, fieldname in ERPNEXT_PARTY_TYPES:
+			with self.subTest(doctype=doctype):
+				self.assertIn("Lead", get_party_type_options(doctype, fieldname))
+
+		set_feature_enabled("crm", False)
+
+		for doctype, fieldname in ERPNEXT_PARTY_TYPES:
+			with self.subTest(doctype=doctype):
+				options = get_party_type_options(doctype, fieldname)
+				self.assertNotIn("Lead", options)
+				self.assertNotIn("Prospect", options)
+				self.assertIn("Customer", options)
+
+
 class TestConnections(IntegrationTestCase):
 	def setUp(self):
 		turn_every_feature_on()

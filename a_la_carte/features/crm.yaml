@@ -11,7 +11,15 @@ hide_links_to:
 
 doctypes:
   Customer: {}
-  Quotation: {}
+  # Quotation To and Appointment With offer Lead and Prospect through a `name` filter ERPNext's
+  # form scripts set, which a second `name` filter would replace: filtering on the module drops
+  # them and keeps the rest of ERPNext's list.
+  Quotation:
+    set:
+      quotation_to: {link_filters: '[["DocType", "module", "!=", "CRM"]]'}
+  Appointment:
+    set:
+      appointment_with: {link_filters: '[["DocType", "module", "!=", "CRM"]]'}
   Supplier Quotation: {}
   Request for Quotation: {}
   Issue: {}

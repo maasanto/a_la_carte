@@ -356,6 +356,15 @@ class TestEveryFeature(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertFalse(read_dock_entry(manufacturing_dock_entry))
 
+	def test_turning_stock_off_also_hides_quality(self):
+		quality_dock_entry = STOCK_DOCK_ENTRY._replace(attribute="Sidebar|Quality|")
+
+		set_feature_enabled("stock", False)
+		self.assertTrue(read_dock_entry(quality_dock_entry))
+
+		set_feature_enabled("stock", True)
+		self.assertFalse(read_dock_entry(quality_dock_entry))
+
 
 class TestStockFeature(IntegrationTestCase):
 	def setUp(self):

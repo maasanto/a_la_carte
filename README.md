@@ -29,7 +29,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 | Stock | Warehouses, batches and serial numbers on every transaction, the Stock module, delivery notes and purchase receipts in the sidebars. New items are not stock items and service orders no longer wait for a delivery. |
 | Manufacturing | BOMs, work orders and production plans on items and orders, and the Manufacturing module. Off whenever Stock is off. |
 | Buying | The purchasing tab and defaults on items, the cost price and gross profit on sales lines, drop shipping, and the Buying module. |
-| Quality | Quality inspections on items, receipts and deliveries, and the Quality module. |
+| Quality | Quality inspections on items, receipts and deliveries, and the Quality module. Off whenever Stock is off. |
 | Assets | Fixed asset fields on items and invoices, and the Assets module. Off whenever Accounting details is off. |
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
 | Legacy CRM | ERPNext's built-in leads, prospects and opportunities on customers, quotations and issues, and the CRM module. For sites using Frappe CRM, another CRM, or none. |
@@ -40,9 +40,9 @@ Some features need another one. An arrow reads "turning this off also hides that
 ```mermaid
 graph LR
 	stock[Stock] --> manufacturing[Manufacturing]
+	stock[Stock] --> quality[Quality]
 	accounting[Accounting details] --> assets[Assets]
 	buying[Buying]
-	quality[Quality]
 	crm[Legacy CRM]
 	projects[Projects]
 ```

@@ -96,6 +96,10 @@ def snapshot_site() -> dict:
 		"global_search": get_global_search_doctypes(),
 		"disabled_reports": frappe.get_all("Report", filters={"disabled": 1}, pluck="name", order_by="name"),
 		"reports_modified": frappe.get_all("Report", fields=["name", "modified"], order_by="name"),
+		"alerts": [
+			frappe.get_all(doctype, fields=["name", "enabled", "modified"], order_by="name")
+			for doctype in ("Notification", "Auto Email Report")
+		],
 	}
 
 
@@ -310,3 +314,78 @@ class TestStockFeature(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertTrue(frappe.db.exists("Property Setter", {"doc_type": "Item", "field_name": "safety_stock"}))
 		self.assertEqual(get_selling_setting("dn_required"), "Yes")
+
+
+def make_notification(subject: str, document_type: str) -> str:
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Notification",
+				"subject": subject,
+				"document_type": document_type,
+				"event": "New",
+				"channel": "System Notification",
+				"recipients": [{"receiver_by_role": "System Manager"}],
+			}
+		)
+		.insert()
+		.name
+	)
+
+
+def is_enabled(doctype: str, name: str) -> bool:
+	return bool(frappe.db.get_value(doctype, name, "enabled"))
+
+
+def set_record_enabled(doctype: str, name: str, enabled: bool):
+	record = frappe.get_doc(doctype, name)
+	record.enabled = int(enabled)
+	record.save()
+
+
+class TestAlerts(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_stock_alerts_stop_while_stock_is_off_unless_an_admin_wants_them(self):
+		warehouse_alert = make_notification("Example Warehouse Alert", "Warehouse")
+		batch_alert = make_notification("Example Batch Alert", "Batch")
+		item_alert = make_notification("Example Item Alert", "Item")
+		already_off = make_notification("Example Pick List Alert", "Pick List")
+		set_record_enabled("Notification", already_off, False)
+		stock_email = frappe.get_doc(
+			{
+				"doctype": "Auto Email Report",
+				"report": "Stock Projected Qty",
+				"user": "Administrator",
+				"email_to": "john.doe@example.com",
+				"frequency": "Weekly",
+				"format": "HTML",
+			}
+		).insert()
+
+		set_feature_enabled("stock", False)
+
+		self.assertFalse(is_enabled("Notification", warehouse_alert))
+		self.assertFalse(is_enabled("Notification", batch_alert))
+		self.assertTrue(is_enabled("Notification", item_alert))
+		self.assertFalse(is_enabled("Auto Email Report", stock_email.name))
+
+		set_record_enabled("Notification", warehouse_alert, True)
+		set_record_enabled("Notification", already_off, True)
+		created_while_off = make_notification("Example Serial No Alert", "Serial No")
+		sync_and_reconcile()
+
+		self.assertTrue(is_enabled("Notification", warehouse_alert))
+		self.assertTrue(is_enabled("Notification", already_off))
+		self.assertTrue(is_enabled("Notification", created_while_off))
+		self.assertFalse(is_enabled("Notification", batch_alert))
+
+		set_feature_enabled("stock", True)
+
+		self.assertTrue(is_enabled("Notification", warehouse_alert))
+		self.assertTrue(is_enabled("Notification", batch_alert))
+		self.assertTrue(is_enabled("Auto Email Report", stock_email.name))

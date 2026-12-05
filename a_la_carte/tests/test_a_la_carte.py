@@ -1,15 +1,18 @@
 import re
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
 from frappe.desk.doctype.global_search_settings.global_search_settings import update_global_search_doctypes
+from frappe.model.document import Document
 from frappe.tests import IntegrationTestCase
 
 from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings import (
 	add_hidden_from_search_to_boot,
 	set_feature_enabled,
 )
-from a_la_carte.features import Change, get_features
+from a_la_carte.block_new import get_blockable_doctypes, get_blocked_doctypes
+from a_la_carte.features import Change, Feature, get_features
 from a_la_carte.reconcile import (
 	get_app_rail,
 	get_global_search_doctypes,
@@ -63,6 +66,11 @@ class TestFeatureDefinitions(IntegrationTestCase):
 
 		self.assertEqual(drawn_edges, {(required, f.name) for f in features for required in f.requires})
 		self.assertEqual(drawn_features, {f.name for f in features})
+
+	def test_blocking_an_unknown_doctype_fails(self):
+		feature = Feature("example", {"title": "Example", "block_new": ["Doctype That Does Not Exist"]})
+		with self.assertRaisesRegex(frappe.ValidationError, "Doctype That Does Not Exist"):
+			feature.validate_block_new()
 
 	def test_no_mandatory_field_is_hidden_without_a_default(self):
 		mandatory = []
@@ -310,3 +318,67 @@ class TestStockFeature(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertTrue(frappe.db.exists("Property Setter", {"doc_type": "Item", "field_name": "safety_stock"}))
 		self.assertEqual(get_selling_setting("dn_required"), "Yes")
+
+
+def stock_blocking(doctypes: list[str]):
+	"""Stock with its `block_new` replaced, to block a doctype a test can create without masters."""
+	features = [
+		feature._replace(definition={**feature.definition, "block_new": doctypes})
+		if feature.name == "stock"
+		else feature
+		for feature in get_features()
+	]
+	return patch("a_la_carte.block_new.get_features", return_value=features)
+
+
+def clear_block_caches():
+	get_blockable_doctypes.clear_cache()
+	get_blocked_doctypes.clear_cache()
+
+
+def make_todo() -> Document:
+	return frappe.get_doc({"doctype": "ToDo", "description": "Call Acme back"}).insert()
+
+
+class TestBlockNewRecords(IntegrationTestCase):
+	"""The block stands aside during every app's tests, so these run with `frappe.in_test` off."""
+
+	def setUp(self):
+		turn_every_feature_on()
+		clear_block_caches()
+		self.enterContext(patch.object(frappe, "in_test", False))
+
+	def tearDown(self):
+		turn_every_feature_on()
+		clear_block_caches()
+
+	def test_turning_stock_off_blocks_new_delivery_notes(self):
+		set_feature_enabled("stock", False)
+
+		for doctype in ("Delivery Note", "Pick List"):
+			with (
+				self.subTest(doctype=doctype),
+				self.assertRaisesRegex(frappe.ValidationError, "Stock.* is turned off"),
+			):
+				frappe.get_doc({"doctype": doctype}).insert()
+
+	def test_a_blocked_doctype_is_created_while_its_feature_is_on(self):
+		with stock_blocking(["ToDo"]):
+			self.assertTrue(make_todo().name)
+
+	def test_an_existing_record_still_saves_while_its_feature_is_off(self):
+		with stock_blocking(["ToDo"]):
+			todo = make_todo()
+			set_feature_enabled("stock", False)
+
+			todo.description = "Call Acme back on Monday"
+			todo.save()
+
+			with self.assertRaisesRegex(frappe.ValidationError, "turned off"):
+				make_todo()
+
+	def test_the_tests_of_other_apps_are_not_blocked(self):
+		with stock_blocking(["ToDo"]):
+			set_feature_enabled("stock", False)
+			with patch.object(frappe, "in_test", True):
+				self.assertTrue(make_todo().name)

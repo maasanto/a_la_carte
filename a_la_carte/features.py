@@ -4,6 +4,8 @@ from typing import NamedTuple
 import frappe
 import yaml
 
+from a_la_carte.workspace_blocks import get_block_changes
+
 FEATURES_FOLDER = Path(__file__).parent / "features"
 
 
@@ -15,7 +17,9 @@ class Change(NamedTuple):
 	- Dock: the entry `attribute` (a dock key) of app `target`'s dock;
 	- Sidebar: the item linking to `attribute` in sidebar `target`;
 	- Record: field `attribute` of the record `target` of `reference_doctype`;
-	- Global Search: whether doctype `target` is listed in Global Search Settings.
+	- Global Search: whether doctype `target` is listed in Global Search Settings;
+	- Workspace Block: whether the block `attribute` (type|name) of workspace `target` is hidden;
+	- Dashboard Row: whether the row `attribute` (table|chart or card) of dashboard `target` is hidden.
 	"""
 
 	feature: str
@@ -52,6 +56,7 @@ class Feature(NamedTuple):
 			*self.get_setting_changes(),
 			*self.get_navigation_changes(),
 			*self.get_search_changes(),
+			*get_block_changes(self),
 		]
 
 	def get_field_changes(self) -> list[Change]:

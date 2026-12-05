@@ -87,12 +87,9 @@ search:
     - Item-wise Price List Rate
     - Item Variant Details
 
-# Entries hidden for everyone from each app's dock, and from module sidebars.
+# Entries hidden for everyone from each app's dock. Sidebars lose what search hides.
 dock:
   erpnext: [Stock]
-sidebar:
-  Selling: [Delivery Note]
-  Buying: [Purchase Receipt]
 
 # Buttons ERPNext adds to these forms, by their English label, in any group (Create, Get Items From).
 buttons:

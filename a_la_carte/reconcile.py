@@ -15,6 +15,7 @@ from frappe import _
 from frappe.desk.doctype.dock.dock import _save_layer, dock_key, get_dock, resolve_app_dock
 
 from a_la_carte.features import Change, get_features
+from a_la_carte.onboarding import write_onboarding_step
 from a_la_carte.sidebar_layers import (
 	SidebarAddress,
 	arrangement_of,
@@ -27,7 +28,6 @@ from a_la_carte.workspace_blocks import (
 	write_dashboard_row,
 	write_workspace_block,
 )
-from a_la_carte.onboarding import write_onboarding_step
 
 LEDGER_DOCTYPE = "A La Carte Change"
 

@@ -65,7 +65,7 @@ Then open **À la carte** from the apps screen. Only a System Manager can change
 
 ## Adding a feature
 
-Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hide, the doctypes whose links should all be hidden, property defaults, settings values, and the dock and sidebar entries to hide. See [`stock.yaml`](a_la_carte/features/stock.yaml).
+Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hide, the doctypes whose links should all be hidden, field properties to override (defaults, link filters), settings values, and the dock and sidebar entries to hide. See [`stock.yaml`](a_la_carte/features/stock.yaml).
 
 - `requires` lists features this one cannot work without: it is off whenever one of them is off.
 - `search` names the modules whose doctypes, reports, pages and workspaces leave the search bar, global search and the report list, with `keep` for what stays (Stock keeps Item and Price List) and `doctypes` or `reports` for extras from other modules. The same list decides which workspace blocks and dashboard rows are hidden.

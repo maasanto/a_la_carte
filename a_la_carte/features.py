@@ -145,7 +145,8 @@ class Feature(NamedTuple):
 	def get_hidden_from_search(self) -> dict[str, list[str]]:
 		"""What the search bar and global search stop offering while the feature is off: the
 		doctypes, reports, pages and workspaces of its modules, plus any named on their own,
-		minus what it keeps."""
+		minus what it keeps. A report built on a hidden doctype goes too, whatever its module:
+		ERPNext files BOM Search under Stock."""
 		search = self.definition.get("search", {})
 		modules = search.get("modules", [])
 		keep = set(search.get("keep", []))
@@ -155,9 +156,15 @@ class Feature(NamedTuple):
 				return []
 			return frappe.get_all(doctype, filters={"module": ["in", modules], **filters}, pluck="name")
 
+		doctypes = set(of_modules("DocType", istable=0) + search.get("doctypes", [])) - keep
+		reports = frappe.get_all(
+			"Report",
+			or_filters={"module": ["in", modules or [""]], "ref_doctype": ["in", list(doctypes) or [""]]},
+			pluck="name",
+		)
 		hidden = {
-			"doctypes": of_modules("DocType", istable=0) + search.get("doctypes", []),
-			"reports": of_modules("Report") + search.get("reports", []),
+			"doctypes": doctypes,
+			"reports": reports + search.get("reports", []),
 			"pages": of_modules("Page"),
 			"workspaces": of_modules("Workspace", public=1),
 		}

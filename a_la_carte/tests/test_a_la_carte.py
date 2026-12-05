@@ -214,6 +214,20 @@ class TestSearch(IntegrationTestCase):
 		self.assertIn("Example Stock Check", get_hidden_from_search_in_boot()["reports"])
 		self.assertFalse(frappe.db.get_value("Report", "Example Stock Check", "disabled"))
 
+	def test_a_report_on_a_hidden_doctype_leaves_whatever_its_module(self):
+		"""ERPNext files BOM Search under Stock, and Quality Inspection Summary under Manufacturing."""
+		set_feature_enabled("manufacturing", False)
+
+		hidden = get_hidden_from_search_in_boot()
+		self.assertIn("BOM Search", hidden["reports"])
+		self.assertTrue(frappe.db.get_value("Report", "BOM Search", "disabled"))
+		self.assertNotIn("Quality Inspection Summary", hidden["reports"])
+		self.assertFalse(frappe.db.get_value("Report", "Quality Inspection Summary", "disabled"))
+
+		set_feature_enabled("quality", False)
+
+		self.assertIn("Quality Inspection Summary", get_hidden_from_search_in_boot()["reports"])
+
 	def test_resetting_global_search_keeps_hidden_doctypes_out(self):
 		listed = get_global_search_doctypes()
 		set_feature_enabled("stock", False)

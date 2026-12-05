@@ -1,4 +1,5 @@
 from a_la_carte.buttons import get_forms_with_buttons
+from a_la_carte.connections import get_doctypes_with_connections
 
 app_name = "a_la_carte"
 app_title = "À la carte"
@@ -31,6 +32,10 @@ boot_session = [
 	"a_la_carte.buttons.add_hidden_buttons_to_boot",
 ]
 doctype_js = dict.fromkeys(get_forms_with_buttons(), "public/js/hidden_buttons.js")
+
+override_doctype_dashboards = {
+	doctype: ["a_la_carte.connections.hide_turned_off_doctypes"] for doctype in get_doctypes_with_connections()
+}
 
 doc_events = {
 	"Global Search Settings": {

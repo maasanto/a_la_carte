@@ -240,6 +240,12 @@ def get_hidden_buttons_in_boot() -> dict:
 
 
 class TestButtons(IntegrationTestCase):
+def get_connections(doctype: str) -> dict[str, list[str]]:
+	dashboard = get_form_meta(doctype).get("__dashboard")
+	return {group["label"]: group["items"] for group in dashboard["transactions"]}
+
+
+class TestConnections(IntegrationTestCase):
 	def setUp(self):
 		turn_every_feature_on()
 
@@ -264,6 +270,24 @@ class TestButtons(IntegrationTestCase):
 		for doctype in get_forms_with_buttons():
 			with self.subTest(doctype=doctype):
 				self.assertIn("a_la_carte_hidden_buttons", get_form_meta(doctype, cached=False).get("__js"))
+	def test_a_turned_off_feature_leaves_the_connections_tab(self):
+		self.assertIn("Delivery Note", get_connections("Customer")["Orders"])
+		self.assertEqual(get_connections("Customer")["Projects"], ["Project"])
+
+		set_feature_enabled("stock", False)
+		set_feature_enabled("projects", False)
+
+		connections = get_connections("Customer")
+		self.assertNotIn("Delivery Note", connections["Orders"])
+		self.assertIn("Sales Invoice", connections["Orders"])
+		self.assertNotIn("Projects", connections)
+		self.assertNotIn("Pick List", get_connections("Sales Order")["Fulfillment"])
+
+		set_feature_enabled("stock", True)
+		set_feature_enabled("projects", True)
+
+		self.assertIn("Delivery Note", get_connections("Customer")["Orders"])
+		self.assertEqual(get_connections("Customer")["Projects"], ["Project"])
 
 
 class TestEveryFeature(IntegrationTestCase):

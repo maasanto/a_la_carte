@@ -11,10 +11,6 @@ def get_portal_menu_filters(change: Change) -> dict:
 	return {"parent": "Portal Settings", "parentfield": "menu", "route": change.target}
 
 
-def portal_menu_entry_exists(change: Change) -> bool:
-	return bool(frappe.db.exists("Portal Menu Item", get_portal_menu_filters(change)))
-
-
 def read_portal_menu_entry(change: Change) -> int | None:
 	return frappe.db.get_value("Portal Menu Item", get_portal_menu_filters(change), change.attribute)
 

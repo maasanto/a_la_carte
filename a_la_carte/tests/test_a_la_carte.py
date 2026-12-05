@@ -377,5 +377,23 @@ class TestPortalMenu(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertEqual(read_portal_menu_entry(SHIPMENTS_IN_PORTAL), 0)
 
+	def test_an_entry_the_admin_added_to_the_custom_menu_stays_enabled(self):
+		custom_entry = frappe.get_doc(
+			{
+				"doctype": "Portal Menu Item",
+				"parent": "Portal Settings",
+				"parenttype": "Portal Settings",
+				"parentfield": "custom_menu",
+				"title": "Our deliveries",
+				"route": SHIPMENTS_IN_PORTAL.target,
+				"enabled": 1,
+				"idx": 999,
+			}
+		)
+		custom_entry.db_insert()
+
+		set_feature_enabled("stock", False)
+		self.assertEqual(frappe.db.get_value("Portal Menu Item", custom_entry.name, "enabled"), 1)
+
 	def test_an_unknown_route_is_reported_missing(self):
 		self.assertFalse(target_exists(SHIPMENTS_IN_PORTAL._replace(target="/no-such-route")))

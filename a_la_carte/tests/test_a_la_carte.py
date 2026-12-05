@@ -457,6 +457,23 @@ class TestStockFeature(IntegrationTestCase):
 		self.assertEqual(frappe.get_all("Custom Sidebar", pluck="name", order_by="name"), sidebar_layers_before)
 		self.assertFalse(frappe.get_all("A La Carte Change"))
 
+	def test_turning_a_feature_off_hides_its_doctypes_from_every_sidebar(self):
+		"""Item opens in the Stock sidebar, so it must not keep offering what Stock hides. Quality
+		Inspection sits in the Stock sidebar too, and leaves it with Quality."""
+
+		def hidden_in_stock_sidebar(link_to: str) -> int | None:
+			return read_sidebar_item(Change("", "Sidebar", "Sidebar", "Stock", link_to, ""))
+
+		set_feature_enabled("stock", False)
+		self.assertEqual(hidden_in_stock_sidebar("Warehouse"), 1)
+		self.assertEqual(hidden_in_stock_sidebar("Stock Ledger"), 1)
+		self.assertEqual(hidden_in_stock_sidebar("Item"), 0)
+
+		set_feature_enabled("stock", True)
+		set_feature_enabled("quality", False)
+		self.assertEqual(hidden_in_stock_sidebar("Quality Inspection"), 1)
+		self.assertEqual(hidden_in_stock_sidebar("Warehouse"), 0)
+
 	def test_a_label_an_admin_put_in_the_layer_survives_a_round_trip(self):
 		"""Switching Stock off writes the Selling sidebar's site layer and switching it back drops
 		that layer again. A label an admin put in it is theirs, and is not the app's to drop."""

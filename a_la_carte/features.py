@@ -118,12 +118,35 @@ class Feature(NamedTuple):
 			for app, modules in self.definition.get("dock", {}).items()
 			for module in modules
 		]
-		sidebar = [
-			self.change("Sidebar", "Sidebar", sidebar, link_to, 1)
-			for sidebar, links in self.definition.get("sidebar", {}).items()
-			for link_to in links
-		]
-		return dock + sidebar
+		return dock + self.get_sidebar_changes()
+
+	def get_sidebar_changes(self) -> list[Change]:
+		"""Every entry of an app's module sidebar opening a doctype or report the feature keeps out
+		of search. A sidebar stays reachable through what it keeps, such as Stock's through Item, and
+		another feature's sidebar can link these too, such as Stock's to Quality Inspection. Dokos v5
+		keys a sidebar's layer by its module, so a sidebar without one cannot be arranged."""
+		hidden = self.get_hidden_from_search()
+		hidden_names = {"DocType": set(hidden["doctypes"]), "Report": set(hidden["reports"])}
+		sidebars = frappe.get_all("Sidebar", filters={"standard": 1, "module": ["is", "set"]}, pluck="name")
+		rows = frappe.get_all(
+			"Sidebar Item",
+			filters={
+				"parenttype": "Sidebar",
+				"parent": ["in", sidebars or [""]],
+				"link_to": ["in", [*hidden_names["DocType"], *hidden_names["Report"]] or [""]],
+			},
+			fields=["parent", "link_type", "link_to"],
+			order_by="parent, idx",
+		)
+		# A sidebar can link a doctype and its report of the same name (Assets: Asset Maintenance),
+		# and an item is addressed by its target alone.
+		return list(
+			dict.fromkeys(
+				self.change("Sidebar", "Sidebar", row.parent, row.link_to, 1)
+				for row in rows
+				if row.link_to in hidden_names.get(row.link_type, ())
+			)
+		)
 
 	def get_search_changes(self) -> list[Change]:
 		"""Disables the standard reports only. A report an admin built stays usable: it only leaves the

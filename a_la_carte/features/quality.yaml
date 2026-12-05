@@ -2,6 +2,7 @@ title: Quality
 description: Quality inspections, goals, procedures and reviews.
 icon: badge-check
 sequence: 40
+requires: [stock]
 in_use_when: Quality Inspection
 
 hide_links_to:

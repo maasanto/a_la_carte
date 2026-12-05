@@ -1,23 +1,24 @@
 """Refuse new records of the doctypes a turned-off feature lists under `block_new`.
 
 Hiding a doctype does not stop anyone opening /app/delivery-note/new or posting to the API. Records
-created before the feature was turned off stay readable, editable and cancellable, and a cancelled
-one can be amended once: an amendment corrects an existing record rather than starting a new one.
+created before the feature was turned off stay readable, editable and cancellable. Amendments and
+returns are new records too, and are refused until the feature is back on.
 """
 
 import frappe
 from frappe import _
 from frappe.utils.caching import site_cache
 
-from a_la_carte.features import get_features
+from a_la_carte.features import get_features, with_dependents
 
 
 def block_new_records_of_turned_off_features(doc, method=None):
-	if doc.doctype not in get_blockable_doctypes() or is_setting_up_the_site() or is_first_amendment(doc):
+	if doc.doctype not in get_blockable_doctypes() or is_setting_up_the_site() or is_auto_repeated(doc):
 		return
 
 	settings = frappe.get_cached_doc("A La Carte Settings")
-	feature_title = get_blocked_doctypes(str(settings.modified)).get(doc.doctype)
+	switched_off = frozenset(row.feature for row in settings.features if not row.enabled)
+	feature_title = get_blocked_doctypes(switched_off).get(doc.doctype)
 	if feature_title:
 		frappe.throw(
 			_(
@@ -33,10 +34,10 @@ def is_setting_up_the_site() -> bool:
 	return bool(flags.in_install or flags.in_migrate or flags.in_patch or frappe.in_test)
 
 
-def is_first_amendment(doc) -> bool:
-	"""Frappe accepts any number of amendments of one cancelled record; only the first corrects it."""
-	amended_from = doc.get("amended_from")
-	return bool(amended_from) and not frappe.db.exists(doc.doctype, {"amended_from": amended_from})
+def is_auto_repeated(doc) -> bool:
+	"""Auto Repeat disables its schedule for good on the first failed insert, and turning the
+	feature back on would not enable it again."""
+	return (doc.flags.updater_reference or {}).get("doctype") == "Auto Repeat"
 
 
 @site_cache()
@@ -45,11 +46,10 @@ def get_blockable_doctypes() -> frozenset[str]:
 	return frozenset(doctype for feature in get_features() for doctype in feature.block_new)
 
 
-@site_cache(maxsize=8)
-def get_blocked_doctypes(settings_modified: str) -> dict[str, str]:
-	"""The title of the turned-off feature blocking each doctype. Keyed on when the settings last
-	changed, so a switch takes effect on every worker without clearing anything."""
-	turned_off = frappe.get_cached_doc("A La Carte Settings").get_turned_off()
+@site_cache()
+def get_blocked_doctypes(switched_off: frozenset[str]) -> dict[str, str]:
+	"""The title of the turned-off feature blocking each doctype, for the features switched off."""
+	turned_off = with_dependents(switched_off)
 	return {
 		doctype: feature.title
 		for feature in get_features()

@@ -11,7 +11,7 @@ from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings impor
 	add_hidden_from_search_to_boot,
 	set_feature_enabled,
 )
-from a_la_carte.block_new import get_blockable_doctypes, get_blocked_doctypes
+from a_la_carte.block_new import get_blockable_doctypes, get_blocked_doctypes, is_setting_up_the_site
 from a_la_carte.features import Change, Feature, get_features
 from a_la_carte.reconcile import (
 	get_app_rail,
@@ -67,10 +67,14 @@ class TestFeatureDefinitions(IntegrationTestCase):
 		self.assertEqual(drawn_edges, {(required, f.name) for f in features for required in f.requires})
 		self.assertEqual(drawn_features, {f.name for f in features})
 
-	def test_blocking_an_unknown_doctype_fails(self):
-		feature = Feature("example", {"title": "Example", "block_new": ["Doctype That Does Not Exist"]})
-		with self.assertRaisesRegex(frappe.ValidationError, "Doctype That Does Not Exist"):
-			feature.validate_block_new()
+	def test_every_blocked_doctype_exists(self):
+		"""A misspelt or renamed doctype would quietly stop being blocked."""
+		unknown = {feature.name: feature.get_unknown_blocked_doctypes() for feature in get_features()}
+		self.assertEqual({name: doctypes for name, doctypes in unknown.items() if doctypes}, {})
+
+	def test_blocking_an_unknown_doctype_is_reported(self):
+		feature = Feature("example", {"title": "Example", "block_new": ["Doctype That Does Not Exist", "ToDo"]})
+		self.assertEqual(feature.get_unknown_blocked_doctypes(), ["Doctype That Does Not Exist"])
 
 	def test_no_mandatory_field_is_hidden_without_a_default(self):
 		mandatory = []
@@ -341,16 +345,16 @@ def make_todo() -> Document:
 
 
 class TestBlockNewRecords(IntegrationTestCase):
-	"""The block stands aside during every app's tests, so these run with `frappe.in_test` off."""
+	"""The block stands aside during every app's tests, so these make it act as on a live site."""
 
 	def setUp(self):
 		turn_every_feature_on()
 		clear_block_caches()
-		self.enterContext(patch.object(frappe, "in_test", False))
+		self.enterContext(patch("a_la_carte.block_new.is_setting_up_the_site", return_value=False))
 
 	def tearDown(self):
-		turn_every_feature_on()
 		clear_block_caches()
+		turn_every_feature_on()
 
 	def test_turning_stock_off_blocks_new_delivery_notes(self):
 		set_feature_enabled("stock", False)
@@ -366,7 +370,7 @@ class TestBlockNewRecords(IntegrationTestCase):
 		with stock_blocking(["ToDo"]):
 			self.assertTrue(make_todo().name)
 
-	def test_an_existing_record_still_saves_while_its_feature_is_off(self):
+	def test_existing_records_save_while_off_and_new_ones_wait_for_the_feature(self):
 		with stock_blocking(["ToDo"]):
 			todo = make_todo()
 			set_feature_enabled("stock", False)
@@ -377,8 +381,17 @@ class TestBlockNewRecords(IntegrationTestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, "turned off"):
 				make_todo()
 
-	def test_the_tests_of_other_apps_are_not_blocked(self):
+			set_feature_enabled("stock", True)
+			self.assertTrue(make_todo().name)
+
+	def test_an_auto_repeated_record_is_still_created(self):
+		"""Blocking it would disable the Auto Repeat for good."""
 		with stock_blocking(["ToDo"]):
 			set_feature_enabled("stock", False)
-			with patch.object(frappe, "in_test", True):
-				self.assertTrue(make_todo().name)
+			todo = frappe.get_doc({"doctype": "ToDo", "description": "Call Acme back"})
+			todo.flags.updater_reference = {"doctype": "Auto Repeat", "docname": "AUT-0001"}
+			self.assertTrue(todo.insert().name)
+
+	def test_the_tests_of_other_apps_are_not_blocked(self):
+		self.assertTrue(frappe.in_test)
+		self.assertTrue(is_setting_up_the_site())

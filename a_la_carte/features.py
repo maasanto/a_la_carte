@@ -3,7 +3,6 @@ from typing import NamedTuple
 
 import frappe
 import yaml
-from frappe import _
 
 FEATURES_FOLDER = Path(__file__).parent / "features"
 
@@ -47,19 +46,13 @@ class Feature(NamedTuple):
 	def block_new(self) -> list[str]:
 		return self.definition.get("block_new", [])
 
-	def validate_block_new(self):
-		"""A misspelt or renamed doctype would quietly stop being blocked."""
-		unknown = [
+	def get_unknown_blocked_doctypes(self) -> list[str]:
+		"""The `block_new` entries that are not a doctype records can be created of on this site."""
+		return [
 			doctype
 			for doctype in self.block_new
 			if not frappe.db.exists("DocType", {"name": doctype, "istable": 0})
 		]
-		if unknown:
-			frappe.throw(
-				_("{0} blocks new records of doctypes that do not exist: {1}. Fix block_new in {2}.").format(
-					self.title, ", ".join(unknown), f"features/{self.name}.yaml"
-				)
-			)
 
 	def is_in_use(self) -> bool:
 		doctype = self.definition.get("in_use_when")

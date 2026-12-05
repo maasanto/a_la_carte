@@ -269,13 +269,12 @@ def get_hidden_buttons_in_boot() -> dict:
 	return bootinfo.a_la_carte_hidden_buttons
 
 
-class TestButtons(IntegrationTestCase):
 def get_connections(doctype: str) -> dict[str, list[str]]:
 	dashboard = get_form_meta(doctype).get("__dashboard")
 	return {group["label"]: group["items"] for group in dashboard["transactions"]}
 
 
-class TestConnections(IntegrationTestCase):
+class TestButtons(IntegrationTestCase):
 	def setUp(self):
 		turn_every_feature_on()
 
@@ -300,6 +299,15 @@ class TestConnections(IntegrationTestCase):
 		for doctype in get_forms_with_buttons():
 			with self.subTest(doctype=doctype):
 				self.assertIn("a_la_carte_hidden_buttons", get_form_meta(doctype, cached=False).get("__js"))
+
+
+class TestConnections(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
 	def test_a_turned_off_feature_leaves_the_connections_tab(self):
 		self.assertIn("Delivery Note", get_connections("Customer")["Orders"])
 		self.assertEqual(get_connections("Customer")["Projects"], ["Project"])
@@ -454,7 +462,6 @@ def get_block_keys(workspace: str) -> list[str]:
 	return [block_key(block) for block in get_layout(workspace)]
 
 
-class TestWorkspaceBlocks(IntegrationTestCase):
 def make_notification(subject: str, document_type: str) -> str:
 	return (
 		frappe.get_doc(
@@ -482,7 +489,7 @@ def set_record_enabled(doctype: str, name: str, enabled: bool):
 	record.save()
 
 
-class TestAlerts(IntegrationTestCase):
+class TestWorkspaceBlocks(IntegrationTestCase):
 	def setUp(self):
 		turn_every_feature_on()
 
@@ -547,6 +554,14 @@ class TestAlerts(IntegrationTestCase):
 		keys = get_block_keys("Home")
 		self.assertIn(STOCK_VALUE_ON_HOME, keys)
 		self.assertEqual([key for key in keys if key != STOCK_VALUE_ON_HOME], admin_keys)
+
+
+class TestAlerts(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
 
 	def test_stock_alerts_stop_while_stock_is_off_unless_an_admin_wants_them(self):
 		warehouse_alert = make_notification("Example Warehouse Alert", "Warehouse")

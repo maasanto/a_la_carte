@@ -27,6 +27,9 @@ app_include_js = "/assets/a_la_carte/js/search_filter.js"
 boot_session = "a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings.add_hidden_from_search_to_boot"
 
 doc_events = {
+	"*": {
+		"before_insert": "a_la_carte.block_new.block_new_records_of_turned_off_features",
+	},
 	"Global Search Settings": {
 		"validate": "a_la_carte.reconcile.keep_hidden_doctypes_out_of_global_search",
 	},

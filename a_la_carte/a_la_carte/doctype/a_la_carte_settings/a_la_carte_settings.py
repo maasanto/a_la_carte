@@ -11,6 +11,8 @@ from a_la_carte.reconcile import describe_skipped, get_stored_hidden_from_search
 class ALaCarteSettings(Document):
 	def validate(self):
 		self.sync_feature_rows()
+		for feature in get_features():
+			feature.validate_block_new()
 		self.hidden_from_search = json.dumps(self.get_hidden_from_search())
 
 	def get_hidden_from_search(self) -> dict[str, list[str]]:

@@ -89,3 +89,7 @@ dock:
 sidebar:
   Selling: [Delivery Note]
   Buying: [Purchase Receipt]
+
+# No new records of these while the feature is off. Purchase Receipt is not listed: submitting a
+# Subcontracting Receipt creates one.
+block_new: [Delivery Note, Pick List]

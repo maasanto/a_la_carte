@@ -15,6 +15,7 @@ from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings impor
 from a_la_carte.buttons import add_hidden_buttons_to_boot, get_forms_with_buttons
 from a_la_carte.features import Change, get_features
 from a_la_carte.reconcile import (
+	VALUE_KINDS,
 	get_app_rail,
 	get_global_search_doctypes,
 	read_dock_entry,
@@ -99,6 +100,17 @@ class TestFeatureDefinitions(IntegrationTestCase):
 				if field.reqd and not field.default and (change.reference_doctype, change.target) not in defaults:
 					mandatory.append(f"{feature.name}: {change.reference_doctype}.{change.target}")
 		self.assertEqual(mandatory, [])
+
+	def test_the_ledger_accepts_every_kind_of_change(self):
+		"""Merges have dropped kinds from these options before, and turning a feature off then fails to
+		save. Reads the JSON, not the site's meta: run-tests does not migrate."""
+		ledger = frappe.get_file_json(
+			frappe.get_app_path("a_la_carte", "a_la_carte", "doctype", "a_la_carte_change", "a_la_carte_change.json")
+		)
+		kind = next(field for field in ledger["fields"] if field["fieldname"] == "kind")
+		options = kind["options"].split("\n")
+		emitted = {change.kind for feature in get_features() for change in feature.get_changes()}
+		self.assertEqual({"Property", *VALUE_KINDS, *emitted} - set(options), set())
 
 
 def snapshot_site() -> dict:

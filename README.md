@@ -17,6 +17,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 - **Survives upgrades**: after every migrate the site is brought back in line with your choices, and fields an upgrade adds to a hidden feature are hidden too.
 - **Out of search too**: a feature that is off leaves the search bar (Ctrl+K) and global search, and its reports are disabled.
 - **No stray alerts**: the notifications on its doctypes and the auto email reports of its reports are disabled while it is off. One you enable or create meanwhile is left as you set it.
+- **Out of the Connections tab**: the doctypes a feature takes out of search leave the Connections tab of ERPNext's forms too, so a customer stops listing delivery notes once Stock is off.
 - **Built on what Frappe already has**: property setters, settings, and the site layers of the dock and sidebars. No core file is patched.
 
 ### Features on the menu
@@ -64,8 +65,9 @@ Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hi
 - `requires` lists features this one cannot work without: it is off whenever one of them is off.
 - `search` names the modules whose doctypes, reports, pages and workspaces leave the search bar, global search and the report list, with `keep` for what stays (Stock keeps Item and Price List) and `doctypes` or `reports` for extras from other modules.
 - `hide_if_present` lists fields only some installs have, such as fields another app or a fork like Dokos adds. They are hidden where they exist and ignored elsewhere.
+- `buttons` names, per form, the English labels of the buttons that create or fetch the feature's documents, such as Create > Delivery Note on a Sales Order. They are dropped in any group, and only buttons the form's own script adds can be named.
 
-The tests fail when a feature names a field, setting, dock entry or sidebar item that does not exist, or hides a mandatory field without a default. Run them after every upgrade:
+The tests fail when a feature names a field, setting, dock entry, sidebar item, form or button label that does not exist, or hides a mandatory field without a default. Run them after every upgrade:
 
 ```
 bench --site <site> run-tests --app a_la_carte

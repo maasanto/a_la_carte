@@ -37,3 +37,7 @@ search:
 
 dock:
   erpnext: [Projects]
+
+buttons:
+  Sales Order: [Project]
+  Sales Invoice: [Timesheet]

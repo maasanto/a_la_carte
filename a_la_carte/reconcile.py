@@ -27,6 +27,7 @@ from a_la_carte.workspace_blocks import (
 	write_dashboard_row,
 	write_workspace_block,
 )
+from a_la_carte.onboarding import write_onboarding_step
 
 LEDGER_DOCTYPE = "A La Carte Change"
 
@@ -108,7 +109,9 @@ def apply(change: Change) -> bool:
 	else:
 		read, write = VALUE_KINDS[change.kind]
 		previous_value = read(change)
-		if str(previous_value) == change.value:
+		# A record already at the value is logged anyway: if an admin turns it back on while the
+		# feature is off, the next reconcile sees it as handled and leaves it alone.
+		if str(previous_value) == change.value and change.kind != "Record":
 			return True
 		write(change, change.value)
 
@@ -287,6 +290,7 @@ VALUE_KINDS = {
 	"Global Search": (read_global_search, write_global_search),
 	"Workspace Block": (read_workspace_block, write_workspace_block),
 	"Dashboard Row": (read_dashboard_row, write_dashboard_row),
+	"Onboarding Step": (read_record, write_onboarding_step),
 }
 
 

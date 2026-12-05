@@ -5,6 +5,8 @@ import frappe
 import yaml
 
 from a_la_carte.workspace_blocks import get_block_changes
+from a_la_carte.onboarding import get_onboarding_changes
+from a_la_carte.alerts import get_alert_changes
 
 FEATURES_FOLDER = Path(__file__).parent / "features"
 
@@ -20,6 +22,7 @@ class Change(NamedTuple):
 	- Global Search: whether doctype `target` is listed in Global Search Settings;
 	- Workspace Block: whether the block `attribute` (type|name) of workspace `target` is hidden;
 	- Dashboard Row: whether the row `attribute` (table|chart or card) of dashboard `target` is hidden.
+	- Onboarding Step: field `attribute` of the step `target`, written like a Record.
 	"""
 
 	feature: str
@@ -57,6 +60,8 @@ class Feature(NamedTuple):
 			*self.get_navigation_changes(),
 			*self.get_search_changes(),
 			*get_block_changes(self),
+			*get_onboarding_changes(self),
+			*get_alert_changes(self),
 		]
 
 	def get_field_changes(self) -> list[Change]:
@@ -112,15 +117,18 @@ class Feature(NamedTuple):
 		"""Disables the standard reports only. A report an admin built stays usable: it only leaves the
 		search bar, which filters every hidden report by name."""
 		hidden = self.get_hidden_from_search()
-		standard_reports = frappe.get_all(
-			"Report", filters={"name": ["in", hidden["reports"] or [""]], "is_standard": "Yes"}, pluck="name"
-		)
-		reports = [self.change("Record", "Report", report, "disabled", 1) for report in sorted(standard_reports)]
+		reports = [self.change("Record", "Report", report, "disabled", 1) for report in self.get_disabled_reports()]
 		search = [
 			self.change("Global Search", "Global Search Settings", doctype, "listed", 0)
 			for doctype in hidden["doctypes"]
 		]
 		return reports + search
+
+	def get_disabled_reports(self) -> list[str]:
+		reports = self.get_hidden_from_search()["reports"]
+		return frappe.get_all(
+			"Report", filters={"name": ["in", reports or [""]], "is_standard": "Yes"}, pluck="name", order_by="name"
+		)
 
 	def get_hidden_from_search(self) -> dict[str, list[str]]:
 		"""What the search bar and global search stop offering while the feature is off: the

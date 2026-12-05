@@ -31,6 +31,7 @@
    "in_standard_filter": 1,
    "label": "Kind",
    "options": "Property\nSetting\nDock\nSidebar\nRecord\nGlobal Search\nWorkspace Block\nDashboard Row",
+   "options": "Property\nSetting\nDock\nSidebar\nRecord\nGlobal Search\nOnboarding Step",
    "read_only": 1,
    "reqd": 1
   },

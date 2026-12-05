@@ -37,3 +37,5 @@ search:
 
 dock:
   erpnext: [Projects]
+
+portal: [/project, /timesheets]

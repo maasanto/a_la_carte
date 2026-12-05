@@ -21,6 +21,7 @@ from frappe.desk.doctype.custom_sidebar.custom_sidebar import (
 from frappe.desk.doctype.dock.dock import _save_layer, dock_key, get_dock, resolve_app_dock
 
 from a_la_carte.features import Change, get_features
+from a_la_carte.portal import portal_menu_entry_exists, read_portal_menu_entry, write_portal_menu_entry
 
 LEDGER_DOCTYPE = "A La Carte Change"
 
@@ -133,6 +134,8 @@ def target_exists(change: Change) -> bool:
 		return frappe.db.exists("Sidebar", change.target) and read_sidebar_item(change) is not None
 	if change.kind == "Global Search":
 		return bool(frappe.db.exists("DocType", change.target))
+	if change.kind == "Portal Menu":
+		return portal_menu_entry_exists(change)
 	return bool(frappe.db.exists(change.reference_doctype, change.target))
 
 
@@ -279,6 +282,7 @@ VALUE_KINDS = {
 	"Sidebar": (read_sidebar_item, write_sidebar_item),
 	"Record": (read_record, write_record),
 	"Global Search": (read_global_search, write_global_search),
+	"Portal Menu": (read_portal_menu_entry, write_portal_menu_entry),
 }
 
 

@@ -15,7 +15,8 @@ class Change(NamedTuple):
 	- Dock: the entry `attribute` (a dock key) of app `target`'s dock;
 	- Sidebar: the item linking to `attribute` in sidebar `target`;
 	- Record: field `attribute` of the record `target` of `reference_doctype`;
-	- Global Search: whether doctype `target` is listed in Global Search Settings.
+	- Global Search: whether doctype `target` is listed in Global Search Settings;
+	- Portal Menu: field `attribute` of the standard portal menu entry for route `target`.
 	"""
 
 	feature: str
@@ -52,6 +53,7 @@ class Feature(NamedTuple):
 			*self.get_setting_changes(),
 			*self.get_navigation_changes(),
 			*self.get_search_changes(),
+			*self.get_portal_changes(),
 		]
 
 	def get_field_changes(self) -> list[Change]:
@@ -116,6 +118,12 @@ class Feature(NamedTuple):
 			for doctype in hidden["doctypes"]
 		]
 		return reports + search
+
+	def get_portal_changes(self) -> list[Change]:
+		return [
+			self.change("Portal Menu", "Portal Settings", route, "enabled", 0)
+			for route in self.definition.get("portal", [])
+		]
 
 	def get_hidden_from_search(self) -> dict[str, list[str]]:
 		"""What the search bar and global search stop offering while the feature is off: the

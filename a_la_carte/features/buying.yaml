@@ -27,3 +27,6 @@ search:
 
 dock:
   erpnext: [Buying]
+
+# Purchase invoices stay: they belong to Accounts.
+portal: [/rfq, /supplier-quotations, /purchase-orders]

@@ -89,3 +89,6 @@ dock:
 sidebar:
   Selling: [Delivery Note]
   Buying: [Purchase Receipt]
+
+# Customer and supplier portal menu entries, by route, disabled while the feature is off.
+portal: [/shipments, /material-requests]

@@ -121,6 +121,10 @@ def snapshot_site() -> dict:
 		"reports_modified": frappe.get_all("Report", fields=["name", "modified"], order_by="name"),
 		"workspace_layers": frappe.get_all("Custom Workspace", fields=["name", "content"], order_by="name"),
 		"dashboards": {name: get_dashboard_rows(name) for name in frappe.get_all("Dashboard", pluck="name")},
+		"alerts": [
+			frappe.get_all(doctype, fields=["name", "enabled", "modified"], order_by="name")
+			for doctype in ("Notification", "Auto Email Report")
+		],
 	}
 
 
@@ -130,10 +134,6 @@ def get_dashboard_rows(dashboard: str) -> dict:
 		"modified": doc.modified,
 		"charts": [(row.chart, row.width) for row in doc.charts],
 		"cards": [row.card for row in doc.cards],
-		"alerts": [
-			frappe.get_all(doctype, fields=["name", "enabled", "modified"], order_by="name")
-			for doctype in ("Notification", "Auto Email Report")
-		],
 	}
 
 
@@ -213,6 +213,20 @@ class TestSearch(IntegrationTestCase):
 
 		self.assertIn("Example Stock Check", get_hidden_from_search_in_boot()["reports"])
 		self.assertFalse(frappe.db.get_value("Report", "Example Stock Check", "disabled"))
+
+	def test_a_report_on_a_hidden_doctype_leaves_whatever_its_module(self):
+		"""ERPNext files BOM Search under Stock, and Quality Inspection Summary under Manufacturing."""
+		set_feature_enabled("manufacturing", False)
+
+		hidden = get_hidden_from_search_in_boot()
+		self.assertIn("BOM Search", hidden["reports"])
+		self.assertTrue(frappe.db.get_value("Report", "BOM Search", "disabled"))
+		self.assertNotIn("Quality Inspection Summary", hidden["reports"])
+		self.assertFalse(frappe.db.get_value("Report", "Quality Inspection Summary", "disabled"))
+
+		set_feature_enabled("quality", False)
+
+		self.assertIn("Quality Inspection Summary", get_hidden_from_search_in_boot()["reports"])
 
 	def test_resetting_global_search_keeps_hidden_doctypes_out(self):
 		listed = get_global_search_doctypes()
@@ -299,6 +313,50 @@ class TestButtons(IntegrationTestCase):
 		for doctype in get_forms_with_buttons():
 			with self.subTest(doctype=doctype):
 				self.assertIn("a_la_carte_hidden_buttons", get_form_meta(doctype, cached=False).get("__js"))
+
+
+ERPNEXT_PARTY_TYPES = {
+	("Quotation", "quotation_to"): ["Customer", "Lead", "Prospect", "CRM Deal"],
+	("Appointment", "appointment_with"): ["Customer", "Lead"],
+}
+
+
+def get_party_type_options(doctype: str, fieldname: str) -> list[str]:
+	"""What a party type dropdown lists: the filter ERPNext's form script sets, with the field's
+	`link_filters` merged over it the way the link control merges them."""
+	filters = {"name": ["in", ERPNEXT_PARTY_TYPES[doctype, fieldname]]}
+	for _doctype, field, operator, value in json.loads(get_field(doctype, fieldname).link_filters or "[]"):
+		filters[field] = [operator, value]
+	return frappe.get_all("DocType", filters=filters, pluck="name")
+
+
+class TestPartyTypes(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_erpnext_still_offers_party_types_through_a_name_filter(self):
+		"""The CRM feature filters on the module because this filter takes the `name` key."""
+		for (doctype, _fieldname), party_types in ERPNEXT_PARTY_TYPES.items():
+			with self.subTest(doctype=doctype):
+				script = get_form_meta(doctype, cached=False).get("__js")
+				self.assertIn(f'name: ["in", {json.dumps(party_types)}]', script)
+
+	def test_turning_crm_off_takes_lead_and_prospect_out_of_party_types(self):
+		for doctype, fieldname in ERPNEXT_PARTY_TYPES:
+			with self.subTest(doctype=doctype):
+				self.assertIn("Lead", get_party_type_options(doctype, fieldname))
+
+		set_feature_enabled("crm", False)
+
+		for doctype, fieldname in ERPNEXT_PARTY_TYPES:
+			with self.subTest(doctype=doctype):
+				options = get_party_type_options(doctype, fieldname)
+				self.assertNotIn("Lead", options)
+				self.assertNotIn("Prospect", options)
+				self.assertIn("Customer", options)
 
 
 class TestConnections(IntegrationTestCase):
@@ -455,6 +513,19 @@ class TestStockFeature(IntegrationTestCase):
 		self.assertTrue(get_field("Sales Order Item", "warehouse").hidden)
 		self.assertEqual(frappe.db.count("A La Carte Change"), changes)
 
+	def test_migrate_drops_a_change_whose_setting_an_upgrade_removed(self):
+		set_feature_enabled("stock", False)
+		changes = frappe.db.count("A La Carte Change")
+		removed_setting = Change("stock", "Setting", "Selling Settings", "removed_since", "value", "1")
+		frappe.get_doc({"doctype": "A La Carte Change", **removed_setting._asdict(), "previous_value": "0"}).insert(
+			ignore_permissions=True
+		)
+
+		sync_and_reconcile()
+
+		self.assertFalse(frappe.db.exists("A La Carte Change", {"target": "removed_since"}))
+		self.assertEqual(frappe.db.count("A La Carte Change"), changes)
+
 	def test_an_admin_choice_survives_a_round_trip(self):
 		frappe.make_property_setter(
 			{"doctype": "Item", "fieldname": "safety_stock", "property": "hidden", "value": "0"},
@@ -531,6 +602,18 @@ class TestWorkspaceBlocks(IntegrationTestCase):
 
 		self.assertEqual(get_layout("Home"), home_before)
 		self.assertFalse(frappe.db.exists("Custom Workspace", "Home"))
+		self.assertEqual(get_dashboard_rows("Selling"), selling_dashboard_before)
+
+	def test_a_feature_hiding_no_doctype_or_report_leaves_charts_and_cards_alone(self):
+		accounting = next(feature for feature in get_features() if feature.name == "accounting")
+		self.assertFalse(any(accounting.get_hidden_from_search().values()))
+		home_before = get_block_keys("Home")
+		selling_dashboard_before = get_dashboard_rows("Selling")
+		self.assertIn(ITEMS_ON_HOME, home_before)
+
+		set_feature_enabled("accounting", False)
+
+		self.assertEqual(get_block_keys("Home"), home_before)
 		self.assertEqual(get_dashboard_rows("Selling"), selling_dashboard_before)
 
 	def test_a_block_an_admin_added_survives_a_round_trip(self):

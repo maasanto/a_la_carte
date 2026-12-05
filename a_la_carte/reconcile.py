@@ -15,6 +15,7 @@ from frappe import _
 from frappe.desk.doctype.dock.dock import _save_layer, dock_key, get_dock, resolve_app_dock
 
 from a_la_carte.features import Change, get_features
+from a_la_carte.onboarding import write_onboarding_step
 from a_la_carte.sidebar_layers import (
 	SidebarAddress,
 	arrangement_of,
@@ -27,7 +28,6 @@ from a_la_carte.workspace_blocks import (
 	write_dashboard_row,
 	write_workspace_block,
 )
-from a_la_carte.onboarding import write_onboarding_step
 
 LEDGER_DOCTYPE = "A La Carte Change"
 
@@ -126,6 +126,9 @@ def revert(change: Change, previous_value: str | None):
 		property_setter = get_property_setter(change)
 		if property_setter and property_setter.value == change.value:
 			frappe.db.delete("Property Setter", {"name": property_setter.name})
+		return
+
+	if not target_exists(change):
 		return
 
 	read, write = VALUE_KINDS[change.kind]

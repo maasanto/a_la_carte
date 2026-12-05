@@ -22,7 +22,8 @@ doctypes:
 
 search:
   modules: [Manufacturing]
-  keep: [Blanket Order]
+  # ERPNext files Quality Inspection Summary under Manufacturing; Quality hides it.
+  keep: [Blanket Order, Quality Inspection Summary]
 
 dock:
   erpnext: [Manufacturing]

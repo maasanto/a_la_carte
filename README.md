@@ -16,6 +16,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 - **Respects your customizations**: a field you already customized is left alone, and a setting you change while a feature is off is kept when it comes back.
 - **Survives upgrades**: after every migrate the site is brought back in line with your choices, and fields an upgrade adds to a hidden feature are hidden too.
 - **Out of search too**: a feature that is off leaves the search bar (Ctrl+K) and global search, and its reports are disabled.
+- **Out of onboarding too**: a feature that is off stops showing its modules' onboardings, and skips the onboarding steps elsewhere that lead to what it hides. Steps you finished or skipped yourself stay that way.
 - **Built on what Frappe already has**: property setters, settings, and the site layers of the dock and sidebars. No core file is patched.
 
 ### Features on the menu
@@ -61,7 +62,7 @@ Then open **À la carte** from the apps screen. Only a System Manager can change
 Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hide, the doctypes whose links should all be hidden, property defaults, settings values, and the dock and sidebar entries to hide. See [`stock.yaml`](a_la_carte/features/stock.yaml).
 
 - `requires` lists features this one cannot work without: it is off whenever one of them is off.
-- `search` names the modules whose doctypes, reports, pages and workspaces leave the search bar, global search and the report list, with `keep` for what stays (Stock keeps Item and Price List) and `doctypes` or `reports` for extras from other modules.
+- `search` names the modules whose doctypes, reports, pages and workspaces leave the search bar, global search and the report list, with `keep` for what stays (Stock keeps Item and Price List) and `doctypes` or `reports` for extras from other modules. The same list decides which onboardings and onboarding steps are put away.
 - `hide_if_present` lists fields only some installs have, such as fields another app or a fork like Dokos adds. They are hidden where they exist and ignored elsewhere.
 
 The tests fail when a feature names a field, setting, dock entry or sidebar item that does not exist, or hides a mandatory field without a default. Run them after every upgrade:

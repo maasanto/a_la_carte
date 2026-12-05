@@ -21,6 +21,7 @@ from frappe.desk.doctype.custom_sidebar.custom_sidebar import (
 from frappe.desk.doctype.dock.dock import _save_layer, dock_key, get_dock, resolve_app_dock
 
 from a_la_carte.features import Change, get_features
+from a_la_carte.onboarding import write_onboarding_step
 
 LEDGER_DOCTYPE = "A La Carte Change"
 
@@ -279,6 +280,7 @@ VALUE_KINDS = {
 	"Sidebar": (read_sidebar_item, write_sidebar_item),
 	"Record": (read_record, write_record),
 	"Global Search": (read_global_search, write_global_search),
+	"Onboarding Step": (read_record, write_onboarding_step),
 }
 
 

@@ -58,9 +58,13 @@ doctypes:
 settings:
   Selling Settings:
     dn_required: "No"
-    skip_delivery_note_for_service_items: 1
   Buying Settings:
     pr_required: "No"
+
+# Values of settings only some installs have. Dokos v5 predates this one.
+settings_if_present:
+  Selling Settings:
+    skip_delivery_note_for_service_items: 1
 
 # Kept out of the search bar, global search and reports while the feature is off.
 search:

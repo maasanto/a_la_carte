@@ -22,6 +22,7 @@ from a_la_carte.reconcile import (
 	sync_and_reconcile,
 	target_exists,
 )
+from a_la_carte.sidebar_layers import SidebarAddress, arrangement_of, write_layer
 from a_la_carte.workspace_blocks import block_key, get_layout
 
 STOCK_DOCK_ENTRY = Change("stock", "Dock", "Dock", "erpnext", "Sidebar|Stock|", "1")
@@ -151,20 +152,31 @@ def get_hidden_from_search_in_boot() -> dict:
 class TestSearch(IntegrationTestCase):
 	def setUp(self):
 		turn_every_feature_on()
+		# What the desk's "Reset to default" button lays down. A site booted as a fresh one has an
+		# empty table, where a doctype the app unlists is unlisted already and nothing is written.
+		update_global_search_doctypes()
 
 	def tearDown(self):
 		turn_every_feature_on()
 
-	def test_the_search_bar_sources_still_exist_in_frappe(self):
-		"""The search filter wraps these by name; a rename in Frappe would silently undo it."""
+	def test_the_search_filter_covers_every_source_frappe_has(self):
+		"""The search filter wraps these by name: a source Frappe adds or renames would offer what a
+		turned-off feature hides. A name this site's Frappe does not have is skipped, and costs
+		nothing, so the check runs against the sources the site has."""
 		script = Path(frappe.get_app_path("a_la_carte", "public", "js", "search_filter.js")).read_text()
-		sources = re.findall(r'"(get_\w+)"', script.split("SUGGESTION_SOURCES = [")[1].split("]")[0])
+		wrapped = set(re.findall(r'"(get_\w+)"', script.split("SUGGESTION_SOURCES = [")[1].split("]")[0]))
 		search_utils = Path(
 			frappe.get_app_path("frappe", "public", "js", "frappe", "ui", "toolbar", "search_utils.js")
 		).read_text()
+		# The two aggregates are not wrapped: `get_global_results` asks the server, and a doctype a
+		# feature hides is unlisted from global search by its own change kind.
+		sources = set(re.findall(r"^	(get_\w+)\s*[(:]", search_utils, re.M)) - {
+			"get_global_results",
+			"get_nav_results",
+		}
 
-		self.assertTrue(sources)
-		self.assertEqual([s for s in sources if not re.search(rf"\b{s}(: function|\()", search_utils)], [])
+		self.assertTrue(wrapped)
+		self.assertEqual(sorted(sources - wrapped), [])
 		self.assertIn('__("Open {0} Workspace"', search_utils)
 
 	def test_turning_stock_off_takes_it_out_of_search(self):
@@ -347,14 +359,21 @@ class TestStockFeature(IntegrationTestCase):
 	def test_turning_stock_off_hides_it_and_turning_it_on_restores_everything(self):
 		property_setters_before = frappe.get_all("Property Setter", pluck="name", order_by="name")
 		site_rail_before = get_app_rail("erpnext", upto="site")
-		skip_delivery_before = get_selling_setting("skip_delivery_note_for_service_items")
+		# Dokos v5 has no such setting: the feature ships it in `settings_if_present`.
+		skips_delivery = frappe.get_meta("Selling Settings").has_field(
+			"skip_delivery_note_for_service_items"
+		)
+		skip_delivery_before = (
+			get_selling_setting("skip_delivery_note_for_service_items") if skips_delivery else None
+		)
 		sidebar_layers_before = frappe.get_all("Custom Sidebar", pluck="name", order_by="name")
 
 		set_feature_enabled("stock", False)
 
 		self.assertTrue(get_field("Sales Order Item", "warehouse").hidden)
 		self.assertFalse(frappe.new_doc("Item").is_stock_item)
-		self.assertEqual(get_selling_setting("skip_delivery_note_for_service_items"), 1)
+		if skips_delivery:
+			self.assertEqual(get_selling_setting("skip_delivery_note_for_service_items"), 1)
 		self.assertEqual(get_selling_setting("dn_required"), "No")
 		self.assertTrue(read_dock_entry(STOCK_DOCK_ENTRY))
 		self.assertTrue(read_sidebar_item(DELIVERY_NOTE_IN_SELLING))
@@ -363,13 +382,33 @@ class TestStockFeature(IntegrationTestCase):
 
 		self.assertFalse(get_field("Sales Order Item", "warehouse").hidden)
 		self.assertTrue(frappe.new_doc("Item").is_stock_item)
-		self.assertEqual(get_selling_setting("skip_delivery_note_for_service_items"), skip_delivery_before)
+		if skips_delivery:
+			self.assertEqual(get_selling_setting("skip_delivery_note_for_service_items"), skip_delivery_before)
 		self.assertFalse(read_dock_entry(STOCK_DOCK_ENTRY))
 		self.assertFalse(read_sidebar_item(DELIVERY_NOTE_IN_SELLING))
 		self.assertEqual(frappe.get_all("Property Setter", pluck="name", order_by="name"), property_setters_before)
 		self.assertEqual(get_app_rail("erpnext", upto="site"), site_rail_before)
 		self.assertEqual(frappe.get_all("Custom Sidebar", pluck="name", order_by="name"), sidebar_layers_before)
 		self.assertFalse(frappe.get_all("A La Carte Change"))
+
+	def test_a_label_an_admin_put_in_the_layer_survives_a_round_trip(self):
+		"""Switching Stock off writes the Selling sidebar's site layer and switching it back drops
+		that layer again. A label an admin put in it is theirs, and is not the app's to drop."""
+		address = SidebarAddress.of(sidebar="Selling")
+		items = arrangement_of(address, None)
+		items[0]["label"] = "Renamed on this site"
+		write_layer(address, None, items)
+
+		try:
+			set_feature_enabled("stock", False)
+			set_feature_enabled("stock", True)
+
+			layer = address.layer(None)
+			self.assertIsNotNone(layer)
+			self.assertIn("Renamed on this site", [row.label for row in layer.sidebar_items])
+		finally:
+			if layer := address.layer(None):
+				frappe.delete_doc("Custom Sidebar", layer.name, ignore_permissions=True, force=True)
 
 	def test_switching_back_queues_no_job_per_undone_change(self):
 		"""`delete_doc` queues a background job, and keeps a Deleted Document, for every row it

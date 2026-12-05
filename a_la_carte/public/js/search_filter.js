@@ -1,6 +1,7 @@
 // Keeps what a turned-off feature hides out of the search bar (Ctrl+K). Frappe has no switch for
 // "not offered in search" that leaves a doctype usable, so this filters the suggestions each
-// `frappe.search.utils` source returns. The tests check that every source named here still exists.
+// `frappe.search.utils` source returns. A source this Frappe does not have is skipped; the tests
+// check that none the site has goes unwrapped.
 const A_LA_CARTE_SUGGESTION_SOURCES = [
 	"get_recent_pages",
 	"get_frequent_links",

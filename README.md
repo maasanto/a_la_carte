@@ -15,7 +15,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 - **Reversible**: every change is logged with the value it replaced, and turning a feature back on undoes exactly those changes.
 - **Respects your customizations**: a field you already customized is left alone, and a setting you change while a feature is off is kept when it comes back.
 - **Survives upgrades**: after every migrate the site is brought back in line with your choices, and fields an upgrade adds to a hidden feature are hidden too.
-- **Out of search too**: a feature that is off leaves the search bar (Ctrl+K) and global search, and its reports are disabled.
+- **Out of search too**: a feature that is off leaves the search bar (Ctrl+K) and global search, and its reports are disabled. So are the reports built on what it hides, whatever their module: BOM Search goes with Manufacturing although ERPNext files it under Stock.
 - **Out of the other workspaces**: charts, number cards, shortcuts and link cards built on what a feature hides leave the workspaces and dashboards that stay. Home stops showing the stock value once Stock is off. A block you added yourself stays.
 - **Built on what Frappe already has**: property setters, settings, and the site layers of the dock, sidebars and workspaces. No core file is patched.
 - **Out of onboarding too**: a feature that is off stops showing its modules' onboardings, and skips the onboarding steps elsewhere that lead to what it hides. Steps you finished or skipped yourself stay that way.

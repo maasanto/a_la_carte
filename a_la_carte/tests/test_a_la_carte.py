@@ -573,6 +573,18 @@ class TestWorkspaceBlocks(IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("Custom Workspace", "Home"))
 		self.assertEqual(get_dashboard_rows("Selling"), selling_dashboard_before)
 
+	def test_a_feature_hiding_no_doctype_or_report_leaves_charts_and_cards_alone(self):
+		accounting = next(feature for feature in get_features() if feature.name == "accounting")
+		self.assertFalse(any(accounting.get_hidden_from_search().values()))
+		home_before = get_block_keys("Home")
+		selling_dashboard_before = get_dashboard_rows("Selling")
+		self.assertIn(ITEMS_ON_HOME, home_before)
+
+		set_feature_enabled("accounting", False)
+
+		self.assertEqual(get_block_keys("Home"), home_before)
+		self.assertEqual(get_dashboard_rows("Selling"), selling_dashboard_before)
+
 	def test_a_block_an_admin_added_survives_a_round_trip(self):
 		note = {"id": "acmenote01", "type": "paragraph", "data": {"text": "Acme team notes", "col": 12}}
 		admin_layout = [note, *get_layout("Home")]

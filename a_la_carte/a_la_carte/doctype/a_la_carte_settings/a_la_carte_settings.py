@@ -1,14 +1,18 @@
 import json
+from collections import Counter
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
 
 from a_la_carte.features import get_features, with_dependents
-from a_la_carte.reconcile import describe_skipped, get_stored_hidden_from_search, reconcile
+from a_la_carte.reconcile import get_stored_hidden_from_search, reconcile
 
 
 class ALaCarteSettings(Document):
+	def onload(self):
+		self.set_onload("in_use", [feature.name for feature in get_features() if feature.is_in_use()])
+
 	def validate(self):
 		self.sync_feature_rows()
 		self.hidden_from_search = json.dumps(self.get_hidden_from_search())
@@ -23,10 +27,12 @@ class ALaCarteSettings(Document):
 		return {kind: sorted(names) for kind, names in hidden.items()}
 
 	def on_update(self):
-		self.warn_about_features_in_use()
-		skipped = reconcile(self.get_turned_off())
-		if skipped:
-			frappe.msgprint(describe_skipped(skipped), title=_("Some fields kept"), indicator="orange")
+		skipped = Counter(change.feature for change in reconcile(self.get_turned_off()))
+		# Skipped changes are retried on every reconcile, so the count is rewritten each time:
+		# also during after_migrate, where nobody would see a message.
+		for row in self.features:
+			if row.kept_customized != skipped[row.feature]:
+				row.db_set("kept_customized", skipped[row.feature], update_modified=False)
 
 	def sync_feature_rows(self):
 		"""One row per feature, in the features' order. A feature's switch survives a reorder."""
@@ -42,6 +48,7 @@ class ALaCarteSettings(Document):
 					"description": feature.definition.get("description"),
 					"icon": feature.definition.get("icon"),
 					"requires": ",".join(feature.requires),
+					"hides": json.dumps(feature.count_hidden()),
 				},
 			)
 
@@ -55,19 +62,6 @@ class ALaCarteSettings(Document):
 		if not row:
 			frappe.throw(_("{0} is not a feature of À la carte.").format(frappe.bold(feature)))
 		row.enabled = int(enabled)
-
-	def warn_about_features_in_use(self):
-		before = self.get_doc_before_save()
-		newly_off = self.get_turned_off() - (before.get_turned_off() if before else set())
-
-		for feature in get_features():
-			if feature.name in newly_off and feature.is_in_use():
-				frappe.msgprint(
-					_(
-						"{0} already has transactions on this site. They are kept, and reappear as soon as {0} is turned back on."
-					).format(_(feature.title)),
-					title=_("{0} hidden").format(_(feature.title)),
-				)
 
 
 def add_hidden_from_search_to_boot(bootinfo):

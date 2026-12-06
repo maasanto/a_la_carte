@@ -11,7 +11,6 @@ never touched:
 import json
 
 import frappe
-from frappe import _
 from frappe.desk.doctype.dock.dock import _save_layer, dock_key, get_dock, resolve_app_dock
 
 from a_la_carte.features import Change, get_features
@@ -76,19 +75,44 @@ def reconcile(turned_off: set[str]) -> list[Change]:
 		change = Change(*(row[field] for field in Change._fields))
 		applied[change.key] = (row, change)
 
+	to_revert = [(row, change) for key, (row, change) in applied.items() if key not in wanted]
+	to_apply = [change for key, change in wanted.items() if key not in applied]
+	progress = Progress(len(to_revert) + len(to_apply))
+
 	# Newest first, so a field is shown again before the default that allowed hiding it is dropped.
-	for key, (row, change) in applied.items():
-		if key not in wanted:
-			revert(change, row.previous_value)
-			frappe.db.delete(LEDGER_DOCTYPE, {"name": row.name})
+	for row, change in to_revert:
+		revert(change, row.previous_value)
+		frappe.db.delete(LEDGER_DOCTYPE, {"name": row.name})
+		progress.advance()
 
 	skipped = []
-	for key, change in wanted.items():
-		if key not in applied and target_exists(change) and not apply(change):
+	for change in to_apply:
+		if target_exists(change) and not apply(change):
 			skipped.append(change)
+		progress.advance()
 
 	frappe.clear_cache()
 	return skipped
+
+
+class Progress:
+	"""Tells the settings menu how far a reconcile got, every whole step of `STEP` percent: a
+	reconcile can run thousands of changes and a message each would flood the socket."""
+
+	EVENT = "a_la_carte_progress"
+	STEP = 5
+
+	def __init__(self, total: int):
+		self.total = total
+		self.done = 0
+		self.published = 0
+
+	def advance(self):
+		self.done += 1
+		percent = self.done * 100 // self.total
+		if percent - self.published >= self.STEP or self.done == self.total:
+			self.published = percent
+			frappe.publish_realtime(self.EVENT, {"percent": percent}, user=frappe.session.user)
 
 
 def apply(change: Change) -> bool:
@@ -126,6 +150,9 @@ def revert(change: Change, previous_value: str | None):
 		property_setter = get_property_setter(change)
 		if property_setter and property_setter.value == change.value:
 			frappe.db.delete("Property Setter", {"name": property_setter.name})
+		return
+
+	if not target_exists(change):
 		return
 
 	read, write = VALUE_KINDS[change.kind]
@@ -290,8 +317,3 @@ VALUE_KINDS = {
 	"Onboarding Step": (read_record, write_onboarding_step),
 }
 
-
-def describe_skipped(skipped: list[Change]) -> str:
-	return _("These fields were already customised and were left as they are: {0}").format(
-		", ".join(f"{change.reference_doctype} {change.target}" for change in skipped)
-	)

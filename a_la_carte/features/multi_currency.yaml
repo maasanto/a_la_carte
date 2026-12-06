@@ -1,0 +1,77 @@
+title: Multi-currency
+description: Transaction currencies, exchange rates and the company-currency copy of every amount. Turn it off if you only invoice and pay in your company's currency.
+icon: coins
+sequence: 65
+
+# ERPNext fills the currency from the company and the price list on every save, and computes the
+# company-currency amounts, so these mandatory fields stay filled once hidden. Exchange rates default to 1.
+doctypes:
+  Quotation:
+    set: &selling_currency
+      currency: {reqd: "0"}
+      price_list_currency: {reqd: "0"}
+      conversion_rate: {default: "1"}
+      plc_conversion_rate: {default: "1"}
+    hide: &selling_totals [currency, conversion_rate, price_list_currency, plc_conversion_rate, base_total, base_net_total, base_total_taxes_and_charges, base_totals_section, base_discount_amount]
+  Quotation Item:
+    hide: &item_amounts [base_price_list_rate, base_rate_with_margin, base_rate, base_net_rate, base_amount, base_net_amount]
+  Sales Order:
+    set: *selling_currency
+    hide: *selling_totals
+  Sales Order Item:
+    hide: *item_amounts
+  Delivery Note:
+    set: *selling_currency
+    hide: *selling_totals
+  Delivery Note Item:
+    hide: *item_amounts
+  Sales Invoice:
+    set:
+      <<: *selling_currency
+      base_net_total: {reqd: "0"}
+    hide: [currency, conversion_rate, price_list_currency, plc_conversion_rate, base_total, base_net_total, base_total_taxes_and_charges, base_totals_section, base_discount_amount, base_paid_amount, base_change_amount, base_write_off_amount]
+  Sales Invoice Item:
+    set: &item_amounts_optional
+      base_rate: {reqd: "0"}
+      base_amount: {reqd: "0"}
+    hide: *item_amounts
+  Sales Taxes and Charges:
+    hide: &tax_amounts [account_currency, base_net_amount, base_tax_amount, base_total, base_tax_amount_after_discount_amount]
+  Purchase Order:
+    set: &buying_currency
+      currency: {reqd: "0"}
+      conversion_rate: {default: "1"}
+    hide: &buying_totals [currency, conversion_rate, price_list_currency, plc_conversion_rate, base_total, base_net_total, base_taxes_and_charges_added, base_taxes_and_charges_deducted, base_total_taxes_and_charges, base_totals_section, base_discount_amount]
+  Purchase Order Item:
+    set: *item_amounts_optional
+    hide: *item_amounts
+  Purchase Receipt:
+    set:
+      <<: *buying_currency
+      base_net_total: {reqd: "0"}
+    hide: *buying_totals
+  Purchase Receipt Item:
+    set:
+      base_rate: {reqd: "0"}
+    hide: *item_amounts
+  Purchase Invoice:
+    hide: [currency, conversion_rate, use_transaction_date_exchange_rate, price_list_currency, plc_conversion_rate, base_total, base_net_total, base_taxes_and_charges_added, base_taxes_and_charges_deducted, base_total_taxes_and_charges, base_totals_section, base_discount_amount, base_write_off_amount]
+  Purchase Invoice Item:
+    set: *item_amounts_optional
+    hide: *item_amounts
+  Purchase Taxes and Charges:
+    hide: *tax_amounts
+  Payment Entry:
+    set:
+      paid_from_account_currency: {reqd: "0"}
+      paid_to_account_currency: {reqd: "0"}
+      source_exchange_rate: {default: "1"}
+      target_exchange_rate: {default: "1"}
+      base_paid_amount: {reqd: "0"}
+      base_received_amount: {reqd: "0"}
+    hide: [paid_from_account_currency, paid_to_account_currency, source_exchange_rate, target_exchange_rate, base_paid_amount, base_received_amount, base_total_allocated_amount, base_total_taxes_and_charges, base_in_words]
+  Payment Entry Reference:
+    hide: [exchange_rate, exchange_gain_loss]
+
+search:
+  doctypes: [Currency Exchange, Currency Exchange Settings]

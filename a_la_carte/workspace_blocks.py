@@ -64,17 +64,16 @@ def get_block_changes(feature) -> list:
 
 
 def get_pointing_at(doctype: str, hidden: dict[str, list[str]]) -> set[str]:
-	"""Charts or number cards built on a hidden doctype or report."""
-	return set(
-		frappe.get_all(
-			doctype,
-			or_filters={
-				"document_type": ["in", hidden["doctypes"] or [""]],
-				"report_name": ["in", hidden["reports"] or [""]],
-			},
-			pluck="name",
-		)
-	)
+	"""Charts or number cards built on a hidden doctype or report. An empty list is left out of the
+	filters: `in ("")` also matches every record whose field is empty, so nearly all of them."""
+	or_filters = {
+		field: ["in", names]
+		for field, names in (("document_type", hidden["doctypes"]), ("report_name", hidden["reports"]))
+		if names
+	}
+	if not or_filters:
+		return set()
+	return set(frappe.get_all(doctype, or_filters=or_filters, pluck="name"))
 
 
 def get_hidden_blocks(workspace, targets: dict[str, set[str]]) -> list[str]:

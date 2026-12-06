@@ -1,6 +1,7 @@
 import json
 import re
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
 from frappe.desk.doctype.custom_workspace.custom_workspace import upsert_content_customization
@@ -15,6 +16,8 @@ from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings impor
 from a_la_carte.buttons import add_hidden_buttons_to_boot, get_forms_with_buttons
 from a_la_carte.features import Change, get_features
 from a_la_carte.reconcile import (
+	VALUE_KINDS,
+	Progress,
 	get_app_rail,
 	get_global_search_doctypes,
 	read_dock_entry,
@@ -91,14 +94,29 @@ class TestFeatureDefinitions(IntegrationTestCase):
 		mandatory = []
 		for feature in get_features():
 			changes = [c for c in feature.get_changes() if c.kind == "Property" and target_exists(c)]
-			defaults = {(c.reference_doctype, c.target) for c in changes if c.attribute == "default"}
+			filled = {
+				(c.reference_doctype, c.target)
+				for c in changes
+				if c.attribute == "default" or (c.attribute == "reqd" and str(c.value) == "0")
+			}
 			for change in changes:
 				if change.attribute != "hidden":
 					continue
 				field = get_field(change.reference_doctype, change.target)
-				if field.reqd and not field.default and (change.reference_doctype, change.target) not in defaults:
+				if field.reqd and not field.default and (change.reference_doctype, change.target) not in filled:
 					mandatory.append(f"{feature.name}: {change.reference_doctype}.{change.target}")
 		self.assertEqual(mandatory, [])
+
+	def test_the_ledger_accepts_every_kind_of_change(self):
+		"""Merges have dropped kinds from these options before, and turning a feature off then fails to
+		save. Reads the JSON, not the site's meta: run-tests does not migrate."""
+		ledger = frappe.get_file_json(
+			frappe.get_app_path("a_la_carte", "a_la_carte", "doctype", "a_la_carte_change", "a_la_carte_change.json")
+		)
+		kind = next(field for field in ledger["fields"] if field["fieldname"] == "kind")
+		options = kind["options"].split("\n")
+		emitted = {change.kind for feature in get_features() for change in feature.get_changes()}
+		self.assertEqual({"Property", *VALUE_KINDS, *emitted} - set(options), set())
 
 
 def snapshot_site() -> dict:
@@ -214,6 +232,20 @@ class TestSearch(IntegrationTestCase):
 		self.assertIn("Example Stock Check", get_hidden_from_search_in_boot()["reports"])
 		self.assertFalse(frappe.db.get_value("Report", "Example Stock Check", "disabled"))
 
+	def test_a_report_on_a_hidden_doctype_leaves_whatever_its_module(self):
+		"""ERPNext files BOM Search under Stock, and Quality Inspection Summary under Manufacturing."""
+		set_feature_enabled("manufacturing", False)
+
+		hidden = get_hidden_from_search_in_boot()
+		self.assertIn("BOM Search", hidden["reports"])
+		self.assertTrue(frappe.db.get_value("Report", "BOM Search", "disabled"))
+		self.assertNotIn("Quality Inspection Summary", hidden["reports"])
+		self.assertFalse(frappe.db.get_value("Report", "Quality Inspection Summary", "disabled"))
+
+		set_feature_enabled("quality", False)
+
+		self.assertIn("Quality Inspection Summary", get_hidden_from_search_in_boot()["reports"])
+
 	def test_resetting_global_search_keeps_hidden_doctypes_out(self):
 		listed = get_global_search_doctypes()
 		set_feature_enabled("stock", False)
@@ -301,6 +333,50 @@ class TestButtons(IntegrationTestCase):
 				self.assertIn("a_la_carte_hidden_buttons", get_form_meta(doctype, cached=False).get("__js"))
 
 
+ERPNEXT_PARTY_TYPES = {
+	("Quotation", "quotation_to"): ["Customer", "Lead", "Prospect", "CRM Deal"],
+	("Appointment", "appointment_with"): ["Customer", "Lead"],
+}
+
+
+def get_party_type_options(doctype: str, fieldname: str) -> list[str]:
+	"""What a party type dropdown lists: the filter ERPNext's form script sets, with the field's
+	`link_filters` merged over it the way the link control merges them."""
+	filters = {"name": ["in", ERPNEXT_PARTY_TYPES[doctype, fieldname]]}
+	for _doctype, field, operator, value in json.loads(get_field(doctype, fieldname).link_filters or "[]"):
+		filters[field] = [operator, value]
+	return frappe.get_all("DocType", filters=filters, pluck="name")
+
+
+class TestPartyTypes(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_erpnext_still_offers_party_types_through_a_name_filter(self):
+		"""The CRM feature filters on the module because this filter takes the `name` key."""
+		for (doctype, _fieldname), party_types in ERPNEXT_PARTY_TYPES.items():
+			with self.subTest(doctype=doctype):
+				script = get_form_meta(doctype, cached=False).get("__js")
+				self.assertIn(f'name: ["in", {json.dumps(party_types)}]', script)
+
+	def test_turning_crm_off_takes_lead_and_prospect_out_of_party_types(self):
+		for doctype, fieldname in ERPNEXT_PARTY_TYPES:
+			with self.subTest(doctype=doctype):
+				self.assertIn("Lead", get_party_type_options(doctype, fieldname))
+
+		set_feature_enabled("crm", False)
+
+		for doctype, fieldname in ERPNEXT_PARTY_TYPES:
+			with self.subTest(doctype=doctype):
+				options = get_party_type_options(doctype, fieldname)
+				self.assertNotIn("Lead", options)
+				self.assertNotIn("Prospect", options)
+				self.assertIn("Customer", options)
+
+
 class TestConnections(IntegrationTestCase):
 	def setUp(self):
 		turn_every_feature_on()
@@ -356,6 +432,15 @@ class TestEveryFeature(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertFalse(read_dock_entry(manufacturing_dock_entry))
 
+	def test_turning_stock_off_also_hides_quality(self):
+		quality_dock_entry = STOCK_DOCK_ENTRY._replace(attribute="Sidebar|Quality|")
+
+		set_feature_enabled("stock", False)
+		self.assertTrue(read_dock_entry(quality_dock_entry))
+
+		set_feature_enabled("stock", True)
+		self.assertFalse(read_dock_entry(quality_dock_entry))
+
 
 class TestStockFeature(IntegrationTestCase):
 	def setUp(self):
@@ -399,6 +484,23 @@ class TestStockFeature(IntegrationTestCase):
 		self.assertEqual(frappe.get_all("Custom Sidebar", pluck="name", order_by="name"), sidebar_layers_before)
 		self.assertFalse(frappe.get_all("A La Carte Change"))
 
+	def test_turning_a_feature_off_hides_its_doctypes_from_every_sidebar(self):
+		"""Item opens in the Stock sidebar, so it must not keep offering what Stock hides. Quality
+		Inspection sits in the Stock sidebar too, and leaves it with Quality."""
+
+		def hidden_in_stock_sidebar(link_to: str) -> int | None:
+			return read_sidebar_item(Change("", "Sidebar", "Sidebar", "Stock", link_to, ""))
+
+		set_feature_enabled("stock", False)
+		self.assertEqual(hidden_in_stock_sidebar("Warehouse"), 1)
+		self.assertEqual(hidden_in_stock_sidebar("Stock Ledger"), 1)
+		self.assertEqual(hidden_in_stock_sidebar("Item"), 0)
+
+		set_feature_enabled("stock", True)
+		set_feature_enabled("quality", False)
+		self.assertEqual(hidden_in_stock_sidebar("Quality Inspection"), 1)
+		self.assertEqual(hidden_in_stock_sidebar("Warehouse"), 0)
+
 	def test_a_label_an_admin_put_in_the_layer_survives_a_round_trip(self):
 		"""Switching Stock off writes the Selling sidebar's site layer and switching it back drops
 		that layer again. A label an admin put in it is theirs, and is not the app's to drop."""
@@ -438,6 +540,19 @@ class TestStockFeature(IntegrationTestCase):
 		self.assertTrue(get_field("Sales Order Item", "warehouse").hidden)
 		self.assertEqual(frappe.db.count("A La Carte Change"), changes)
 
+	def test_migrate_drops_a_change_whose_setting_an_upgrade_removed(self):
+		set_feature_enabled("stock", False)
+		changes = frappe.db.count("A La Carte Change")
+		removed_setting = Change("stock", "Setting", "Selling Settings", "removed_since", "value", "1")
+		frappe.get_doc({"doctype": "A La Carte Change", **removed_setting._asdict(), "previous_value": "0"}).insert(
+			ignore_permissions=True
+		)
+
+		sync_and_reconcile()
+
+		self.assertFalse(frappe.db.exists("A La Carte Change", {"target": "removed_since"}))
+		self.assertEqual(frappe.db.count("A La Carte Change"), changes)
+
 	def test_an_admin_choice_survives_a_round_trip(self):
 		frappe.make_property_setter(
 			{"doctype": "Item", "fieldname": "safety_stock", "property": "hidden", "value": "0"},
@@ -451,6 +566,59 @@ class TestStockFeature(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertTrue(frappe.db.exists("Property Setter", {"doc_type": "Item", "field_name": "safety_stock"}))
 		self.assertEqual(get_selling_setting("dn_required"), "Yes")
+
+
+def get_feature_row(feature: str):
+	return next(row for row in frappe.get_single("A La Carte Settings").features if row.feature == feature)
+
+
+class TestSettingsMenu(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_a_customized_field_is_counted_on_the_card_until_the_feature_is_back(self):
+		frappe.make_property_setter(
+			{"doctype": "Item", "fieldname": "safety_stock", "property": "hidden", "value": "0"},
+			is_system_generated=False,
+		)
+
+		set_feature_enabled("stock", False)
+		self.assertEqual(get_feature_row("stock").kept_customized, 1)
+
+		sync_and_reconcile()
+		self.assertEqual(get_feature_row("stock").kept_customized, 1)
+
+		set_feature_enabled("stock", True)
+		self.assertEqual(get_feature_row("stock").kept_customized, 0)
+
+	def test_the_card_knows_a_feature_is_in_use_before_it_is_hidden(self):
+		frappe.get_doc({"doctype": "Project", "project_name": "Acme rollout"}).insert(ignore_permissions=True)
+		settings = frappe.get_single("A La Carte Settings")
+		settings.run_method("onload")
+
+		self.assertIn("projects", settings.get_onload().in_use)
+		# No transaction tells whether the books are kept here, so it never asks.
+		self.assertNotIn("accounting", settings.get_onload().in_use)
+
+	def test_the_card_counts_what_a_feature_hides(self):
+		hides = json.loads(get_feature_row("stock").hides)
+		self.assertGreater(hides["fields"], 0)
+		self.assertGreater(hides["reports"], 0)
+		self.assertGreater(hides["menu_entries"], 0)
+
+	def test_reconcile_reports_its_progress_up_to_the_end(self):
+		with patch("frappe.publish_realtime") as publish_realtime:
+			set_feature_enabled("stock", False)
+
+		published = [
+			call.args[1]["percent"] for call in publish_realtime.call_args_list if call.args[0] == Progress.EVENT
+		]
+		self.assertEqual(published[-1], 100)
+		self.assertEqual(published, sorted(published))
+		self.assertGreater(len(published), 2)
 
 
 STOCK_VALUE_ON_HOME = "number_card|Total Stock Value"
@@ -514,6 +682,18 @@ class TestWorkspaceBlocks(IntegrationTestCase):
 
 		self.assertEqual(get_layout("Home"), home_before)
 		self.assertFalse(frappe.db.exists("Custom Workspace", "Home"))
+		self.assertEqual(get_dashboard_rows("Selling"), selling_dashboard_before)
+
+	def test_a_feature_hiding_no_doctype_or_report_leaves_charts_and_cards_alone(self):
+		accounting = next(feature for feature in get_features() if feature.name == "accounting")
+		self.assertFalse(any(accounting.get_hidden_from_search().values()))
+		home_before = get_block_keys("Home")
+		selling_dashboard_before = get_dashboard_rows("Selling")
+		self.assertIn(ITEMS_ON_HOME, home_before)
+
+		set_feature_enabled("accounting", False)
+
+		self.assertEqual(get_block_keys("Home"), home_before)
 		self.assertEqual(get_dashboard_rows("Selling"), selling_dashboard_before)
 
 	def test_a_block_an_admin_added_survives_a_round_trip(self):

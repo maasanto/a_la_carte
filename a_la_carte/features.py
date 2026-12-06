@@ -64,6 +64,20 @@ class Feature(NamedTuple):
 			*get_alert_changes(self),
 		]
 
+	def count_hidden(self) -> dict[str, int]:
+		"""What turning the feature off hides, as the settings menu names it."""
+		counts = {"fields": 0, "reports": 0, "notifications": 0, "menu_entries": 0}
+		for change in self.get_changes():
+			if change.kind == "Property" and change.attribute == "hidden":
+				counts["fields"] += 1
+			elif change.kind == "Record" and change.reference_doctype == "Report":
+				counts["reports"] += 1
+			elif change.kind == "Record" and change.reference_doctype in ("Notification", "Auto Email Report"):
+				counts["notifications"] += 1
+			elif change.kind in ("Dock", "Sidebar"):
+				counts["menu_entries"] += 1
+		return counts
+
 	def get_field_changes(self) -> list[Change]:
 		"""Defaults come before hiding: Frappe refuses to hide a mandatory field that has no default."""
 		changes = []
@@ -118,12 +132,35 @@ class Feature(NamedTuple):
 			for app, modules in self.definition.get("dock", {}).items()
 			for module in modules
 		]
-		sidebar = [
-			self.change("Sidebar", "Sidebar", sidebar, link_to, 1)
-			for sidebar, links in self.definition.get("sidebar", {}).items()
-			for link_to in links
-		]
-		return dock + sidebar
+		return dock + self.get_sidebar_changes()
+
+	def get_sidebar_changes(self) -> list[Change]:
+		"""Every entry of an app's module sidebar opening a doctype or report the feature keeps out
+		of search. A sidebar stays reachable through what it keeps, such as Stock's through Item, and
+		another feature's sidebar can link these too, such as Stock's to Quality Inspection. Dokos v5
+		keys a sidebar's layer by its module, so a sidebar without one cannot be arranged."""
+		hidden = self.get_hidden_from_search()
+		hidden_names = {"DocType": set(hidden["doctypes"]), "Report": set(hidden["reports"])}
+		sidebars = frappe.get_all("Sidebar", filters={"standard": 1, "module": ["is", "set"]}, pluck="name")
+		rows = frappe.get_all(
+			"Sidebar Item",
+			filters={
+				"parenttype": "Sidebar",
+				"parent": ["in", sidebars or [""]],
+				"link_to": ["in", [*hidden_names["DocType"], *hidden_names["Report"]] or [""]],
+			},
+			fields=["parent", "link_type", "link_to"],
+			order_by="parent, idx",
+		)
+		# A sidebar can link a doctype and its report of the same name (Assets: Asset Maintenance),
+		# and an item is addressed by its target alone.
+		return list(
+			dict.fromkeys(
+				self.change("Sidebar", "Sidebar", row.parent, row.link_to, 1)
+				for row in rows
+				if row.link_to in hidden_names.get(row.link_type, ())
+			)
+		)
 
 	def get_search_changes(self) -> list[Change]:
 		"""Disables the standard reports only. A report an admin built stays usable: it only leaves the
@@ -145,7 +182,8 @@ class Feature(NamedTuple):
 	def get_hidden_from_search(self) -> dict[str, list[str]]:
 		"""What the search bar and global search stop offering while the feature is off: the
 		doctypes, reports, pages and workspaces of its modules, plus any named on their own,
-		minus what it keeps."""
+		minus what it keeps. A report built on a hidden doctype goes too, whatever its module:
+		ERPNext files BOM Search under Stock."""
 		search = self.definition.get("search", {})
 		modules = search.get("modules", [])
 		keep = set(search.get("keep", []))
@@ -155,9 +193,15 @@ class Feature(NamedTuple):
 				return []
 			return frappe.get_all(doctype, filters={"module": ["in", modules], **filters}, pluck="name")
 
+		doctypes = set(of_modules("DocType", istable=0) + search.get("doctypes", [])) - keep
+		reports = frappe.get_all(
+			"Report",
+			or_filters={"module": ["in", modules or [""]], "ref_doctype": ["in", list(doctypes) or [""]]},
+			pluck="name",
+		)
 		hidden = {
-			"doctypes": of_modules("DocType", istable=0) + search.get("doctypes", []),
-			"reports": of_modules("Report") + search.get("reports", []),
+			"doctypes": doctypes,
+			"reports": reports + search.get("reports", []),
 			"pages": of_modules("Page"),
 			"workspaces": of_modules("Workspace", public=1),
 		}

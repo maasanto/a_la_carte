@@ -1,0 +1,21 @@
+title: Support
+description: Issues, service level agreements, warranty claims and maintenance visits. Turn it off if you handle support elsewhere or not at all.
+icon: life-buoy
+sequence: 90
+in_use_when: Issue
+
+hide_links_to:
+  - Issue
+
+doctypes:
+  Task: {}
+
+search:
+  modules: [Support, Maintenance]
+
+dock:
+  erpnext: [Support]
+
+buttons:
+  Sales Order: [Maintenance Visit, Maintenance Schedule]
+  Sales Invoice: [Maintenance Schedule]

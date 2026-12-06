@@ -29,6 +29,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 | Stock | Warehouses, batches and serial numbers on every transaction, the Stock module and its entries in every module sidebar. New items are not stock items and service orders no longer wait for a delivery. |
 | Manufacturing | BOMs, work orders and production plans on items and orders, and the Manufacturing module. Off whenever Stock is off. |
 | Buying | The purchasing tab and defaults on items, the cost price and gross profit on sales lines, drop shipping, and the Buying module. |
+| Subcontracting | Subcontracted purchase and sales orders, the finished goods and supplied raw materials on their lines, the subcontracting settings, and the Subcontracting module. Off whenever Buying or Stock is off. |
 | Quality | Quality inspections on items, receipts and deliveries, and the Quality module. |
 | Assets | Fixed asset fields on items and invoices, and the Assets module. Off whenever Accounting details is off. |
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
@@ -41,7 +42,8 @@ Some features need another one. An arrow reads "turning this off also hides that
 graph LR
 	stock[Stock] --> manufacturing[Manufacturing]
 	accounting[Accounting details] --> assets[Assets]
-	buying[Buying]
+	stock[Stock] --> subcontracting[Subcontracting]
+	buying[Buying] --> subcontracting
 	quality[Quality]
 	crm[Legacy CRM]
 	projects[Projects]

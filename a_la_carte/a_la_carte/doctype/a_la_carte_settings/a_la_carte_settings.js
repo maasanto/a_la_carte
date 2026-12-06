@@ -96,7 +96,8 @@ function footprint(row, is_on) {
 	const counts = JSON.parse(row.hides || "{}");
 	const labels = {
 		fields: (count) => __("{0} fields", [count]),
-		reports: (count) => __("{0} reports", [count]),
+		// Without the context, hrms's org chart translation ("{0} collaborateurs") wins.
+		reports: (count) => __("{0} reports", [count], "Report pages"),
 		notifications: (count) => __("{0} notifications", [count]),
 		menu_entries: (count) => __("{0} menu entries", [count]),
 	};

@@ -94,12 +94,16 @@ class TestFeatureDefinitions(IntegrationTestCase):
 		mandatory = []
 		for feature in get_features():
 			changes = [c for c in feature.get_changes() if c.kind == "Property" and target_exists(c)]
-			defaults = {(c.reference_doctype, c.target) for c in changes if c.attribute == "default"}
+			filled = {
+				(c.reference_doctype, c.target)
+				for c in changes
+				if c.attribute == "default" or (c.attribute == "reqd" and str(c.value) == "0")
+			}
 			for change in changes:
 				if change.attribute != "hidden":
 					continue
 				field = get_field(change.reference_doctype, change.target)
-				if field.reqd and not field.default and (change.reference_doctype, change.target) not in defaults:
+				if field.reqd and not field.default and (change.reference_doctype, change.target) not in filled:
 					mandatory.append(f"{feature.name}: {change.reference_doctype}.{change.target}")
 		self.assertEqual(mandatory, [])
 

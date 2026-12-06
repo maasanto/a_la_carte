@@ -7,6 +7,8 @@ in_use_when: Purchase Order
 doctypes:
   Item:
     hide: [purchasing_tab]
+    # Dokos only: the item's cost price basis for margins on sales lines.
+    hide_if_present: [gross_profit_calculation_rule]
   # The rest of Purchase Defaults books purchase invoices, which stay on without Buying.
   Item Default:
     hide: [default_supplier, vf_default_supplier]

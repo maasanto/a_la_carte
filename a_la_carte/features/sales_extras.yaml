@@ -1,0 +1,63 @@
+title: Sales extras
+description: Pricing rules, promotional schemes, coupon codes, loyalty programs, sales partners and commissions. Turn it off if you sell at list price without intermediaries.
+icon: tag
+sequence: 90
+in_use_when: Pricing Rule
+
+hide_links_to:
+  - Coupon Code
+  - Loyalty Program
+  - Sales Partner
+
+doctypes:
+  Customer:
+    hide: [loyalty_program_tier, default_commission_rate, sales_team]
+  Item:
+    hide: [grant_commission]
+  Quotation:
+    set:
+      ignore_pricing_rule: {default: "0"}
+    hide: [ignore_pricing_rule, pricing_rules]
+  Quotation Item:
+    hide: [pricing_rules, is_free_item, grant_commission]
+  Sales Order:
+    set:
+      ignore_pricing_rule: {default: "0"}
+    hide: [ignore_pricing_rule, pricing_rules, loyalty_points, loyalty_amount, commission_rate, total_commission, sales_team, amount_eligible_for_commission]
+  Sales Order Item:
+    hide: [pricing_rules, is_free_item, grant_commission]
+  Delivery Note:
+    set:
+      ignore_pricing_rule: {default: "0"}
+    hide: [ignore_pricing_rule, pricing_rules, commission_rate, total_commission, sales_team, amount_eligible_for_commission]
+  Delivery Note Item:
+    hide: [pricing_rules, is_free_item, grant_commission]
+  Sales Invoice:
+    set:
+      ignore_pricing_rule: {default: "0"}
+    hide: [ignore_pricing_rule, pricing_rules, loyalty_points, loyalty_amount, redeem_loyalty_points, loyalty_redemption_account, loyalty_redemption_cost_center, dont_create_loyalty_points, commission_rate, total_commission, sales_team, amount_eligible_for_commission]
+  Sales Invoice Item:
+    hide: [pricing_rules, is_free_item, grant_commission]
+  POS Invoice:
+    set:
+      ignore_pricing_rule: {default: "0"}
+    hide: [ignore_pricing_rule, pricing_rules, loyalty_points, loyalty_amount, redeem_loyalty_points, loyalty_redemption_account, loyalty_redemption_cost_center, commission_rate, total_commission, sales_team, amount_eligible_for_commission]
+  POS Invoice Item:
+    hide: [pricing_rules, is_free_item, grant_commission]
+
+search:
+  doctypes:
+    - Pricing Rule
+    - Promotional Scheme
+    - Coupon Code
+    - Loyalty Program
+    - Loyalty Point Entry
+    - Sales Partner
+    - Sales Partner Type
+  reports:
+    - Sales Partners Commission
+    - Sales Partner Commission Summary
+    - Sales Partner Target Variance based on Item Group
+    - Sales Partner Transaction Summary
+    - Sales Person Commission Summary
+    - Sales Person-wise Transaction Summary

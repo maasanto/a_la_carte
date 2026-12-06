@@ -29,24 +29,24 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 | Stock | Warehouses, batches and serial numbers on every transaction, the Stock module and its entries in every module sidebar. New items are not stock items and service orders no longer wait for a delivery. |
 | Manufacturing | BOMs, work orders and production plans on items and orders, and the Manufacturing module. Off whenever Stock is off. |
 | Buying | The purchasing tab and defaults on items, the cost price and gross profit on sales lines, drop shipping, and the Buying module. |
-| Subcontracting | Subcontracted purchase and sales orders, the finished goods and supplied raw materials on their lines, the subcontracting settings, and the Subcontracting module. Off whenever Buying or Stock is off. |
-| Quality | Quality inspections on items, receipts and deliveries, and the Quality module. |
+| Quality | Quality inspections on items, receipts and deliveries, and the Quality module. Off whenever Stock is off. |
 | Assets | Fixed asset fields on items and invoices, and the Assets module. Off whenever Accounting details is off. |
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
 | Legacy CRM | ERPNext's built-in leads, prospects and opportunities on customers, quotations and issues, and the CRM module. For sites using Frappe CRM, another CRM, or none. |
 | Projects | The project, task and timesheet on sales, purchase, stock and payment documents, the timesheets on sales invoices, and the Projects module. |
+| Support | Issues, service level agreements, warranty claims, maintenance schedules and visits, the issue on tasks, the maintenance buttons on sales orders and invoices, and the Support and Maintenance modules. |
 
 Some features need another one. An arrow reads "turning this off also hides that":
 
 ```mermaid
 graph LR
 	stock[Stock] --> manufacturing[Manufacturing]
+	stock[Stock] --> quality[Quality]
 	accounting[Accounting details] --> assets[Assets]
-	stock[Stock] --> subcontracting[Subcontracting]
-	buying[Buying] --> subcontracting
-	quality[Quality]
+	buying[Buying]
 	crm[Legacy CRM]
 	projects[Projects]
+	support[Support]
 ```
 
 ### Compatibility

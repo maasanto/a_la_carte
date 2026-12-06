@@ -29,24 +29,28 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 | Stock | Warehouses, batches and serial numbers on every transaction, the Stock module and its entries in every module sidebar. New items are not stock items and service orders no longer wait for a delivery. |
 | Manufacturing | BOMs, work orders and production plans on items and orders, and the Manufacturing module. Off whenever Stock is off. |
 | Buying | The purchasing tab and defaults on items, the cost price and gross profit on sales lines, drop shipping, and the Buying module. |
-| Quality | Quality inspections on items, receipts and deliveries, and the Quality module. |
+| Quality | Quality inspections on items, receipts and deliveries, and the Quality module. Off whenever Stock is off. |
 | Assets | Fixed asset fields on items and invoices, and the Assets module. Off whenever Accounting details is off. |
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
 | Legacy CRM | ERPNext's built-in leads, prospects and opportunities on customers, quotations and issues, and the CRM module. For sites using Frappe CRM, another CRM, or none. |
 | Projects | The project, task and timesheet on sales, purchase, stock and payment documents, the timesheets on sales invoices, and the Projects module. |
 | Sales extras | Pricing rules, promotional schemes, coupon codes, loyalty programs, sales partners, the sales team and commissions on customers, items and sales documents, with their reports. For sites selling at list price without intermediaries. |
+| Multi-currency | The transaction currency and exchange rates on quotations, orders, deliveries, receipts, invoices and payments, the company-currency copy of every amount, and currency exchange rates in search. For companies that only trade in their own currency. |
+| Support | Issues, service level agreements, warranty claims, maintenance schedules and visits, the issue on tasks, the maintenance buttons on sales orders and invoices, and the Support and Maintenance modules. |
 
 Some features need another one. An arrow reads "turning this off also hides that":
 
 ```mermaid
 graph LR
 	stock[Stock] --> manufacturing[Manufacturing]
+	stock[Stock] --> quality[Quality]
 	accounting[Accounting details] --> assets[Assets]
 	buying[Buying]
-	quality[Quality]
 	crm[Legacy CRM]
 	projects[Projects]
 	sales_extras[Sales extras]
+	multi_currency[Multi-currency]
+	support[Support]
 ```
 
 ### Compatibility
@@ -74,7 +78,7 @@ Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hi
 - `settings_if_present` does the same for the values under `settings`: a setting a fork or an older release does not ship is set where it exists.
 - `buttons` names, per form, the English labels of the buttons that create or fetch the feature's documents, such as Create > Delivery Note on a Sales Order. They are dropped in any group, and only buttons the form's own script adds can be named.
 
-The tests fail when a feature names a field, setting, dock entry, sidebar item, form or button label that does not exist, or hides a mandatory field without a default. Run them after every upgrade:
+The tests fail when a feature names a field, setting, dock entry, sidebar item, form or button label that does not exist, or hides a mandatory field without giving it a default or making it optional (`reqd: "0"` under `set`, for values ERPNext's code always fills). Run them after every upgrade:
 
 ```
 bench --site <site> run-tests --app a_la_carte

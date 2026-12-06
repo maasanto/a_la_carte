@@ -10,7 +10,9 @@
   "description",
   "icon",
   "requires",
-  "feature"
+  "feature",
+  "hides",
+  "kept_customized"
  ],
  "fields": [
   {
@@ -53,11 +55,25 @@
    "label": "Feature Key",
    "read_only": 1,
    "reqd": 1
+  },
+  {
+   "description": "What turning the feature off hides, counted by kind, as JSON.",
+   "fieldname": "hides",
+   "fieldtype": "Code",
+   "label": "Hides",
+   "read_only": 1
+  },
+  {
+   "description": "Changes left out because an admin had already customised their target.",
+   "fieldname": "kept_customized",
+   "fieldtype": "Int",
+   "label": "Kept Customized",
+   "read_only": 1
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-03 18:00:00.000000",
+ "modified": "2026-12-06 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "A La Carte",
  "name": "A La Carte Feature",

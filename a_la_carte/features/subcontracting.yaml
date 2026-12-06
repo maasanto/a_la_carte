@@ -1,0 +1,46 @@
+title: Subcontracting
+description: Sending materials to a supplier who returns finished goods, and doing it for customers. Turn it off if you buy finished goods only.
+icon: handshake
+sequence: 35
+requires: [buying, stock]
+in_use_when: Subcontracting Order
+
+hide_links_to:
+  - Subcontracting Order
+  - Subcontracting Receipt
+  - Subcontracting Inward Order
+
+doctypes:
+  Item:
+    hide: [is_sub_contracted_item]
+  Supplier Quotation:
+    hide: [is_subcontracted]
+  Purchase Order:
+    hide: [is_subcontracted, supplier_warehouse, set_reserve_warehouse]
+  Purchase Order Item:
+    hide: [fg_item, fg_item_qty, subcontracted_qty]
+  Purchase Receipt:
+    hide: [is_subcontracted, supplier_warehouse, raw_material_details]
+  Purchase Invoice:
+    hide: [is_subcontracted, supplier_warehouse, raw_materials_supplied]
+  Purchase Invoice Item:
+    hide: [include_exploded_items, rm_supp_cost]
+  Sales Order:
+    hide: [is_subcontracted]
+  Sales Order Item:
+    hide: [fg_item, fg_item_qty, subcontracted_qty]
+  Stock Entry: {}
+  Buying Settings:
+    hide: [subcontract]
+  Selling Settings:
+    hide: [subcontracting_inward_tab]
+
+search:
+  modules: [Subcontracting]
+  # Subcontracting reports the Buying module ships.
+  reports: [Subcontract Order Summary, Subcontracted Item To Be Received, Subcontracted Raw Materials To Be Transferred]
+
+buttons:
+  Purchase Order: [Subcontracting Order]
+  Sales Order: [Subcontracting Inward Order]
+  Material Request: [Subcontracted Purchase Order]

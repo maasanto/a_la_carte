@@ -64,6 +64,20 @@ class Feature(NamedTuple):
 			*get_alert_changes(self),
 		]
 
+	def count_hidden(self) -> dict[str, int]:
+		"""What turning the feature off hides, as the settings menu names it."""
+		counts = {"fields": 0, "reports": 0, "notifications": 0, "menu_entries": 0}
+		for change in self.get_changes():
+			if change.kind == "Property" and change.attribute == "hidden":
+				counts["fields"] += 1
+			elif change.kind == "Record" and change.reference_doctype == "Report":
+				counts["reports"] += 1
+			elif change.kind == "Record" and change.reference_doctype in ("Notification", "Auto Email Report"):
+				counts["notifications"] += 1
+			elif change.kind in ("Dock", "Sidebar"):
+				counts["menu_entries"] += 1
+		return counts
+
 	def get_field_changes(self) -> list[Change]:
 		"""Defaults come before hiding: Frappe refuses to hide a mandatory field that has no default."""
 		changes = []

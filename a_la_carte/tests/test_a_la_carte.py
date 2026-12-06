@@ -1,6 +1,7 @@
 import json
 import re
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
 from frappe.desk.doctype.custom_workspace.custom_workspace import upsert_content_customization
@@ -16,6 +17,7 @@ from a_la_carte.buttons import add_hidden_buttons_to_boot, get_forms_with_button
 from a_la_carte.features import Change, get_features
 from a_la_carte.reconcile import (
 	VALUE_KINDS,
+	Progress,
 	get_app_rail,
 	get_global_search_doctypes,
 	read_dock_entry,
@@ -430,6 +432,15 @@ class TestEveryFeature(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertFalse(read_dock_entry(manufacturing_dock_entry))
 
+	def test_turning_stock_off_also_hides_quality(self):
+		quality_dock_entry = STOCK_DOCK_ENTRY._replace(attribute="Sidebar|Quality|")
+
+		set_feature_enabled("stock", False)
+		self.assertTrue(read_dock_entry(quality_dock_entry))
+
+		set_feature_enabled("stock", True)
+		self.assertFalse(read_dock_entry(quality_dock_entry))
+
 
 class TestStockFeature(IntegrationTestCase):
 	def setUp(self):
@@ -555,6 +566,59 @@ class TestStockFeature(IntegrationTestCase):
 		set_feature_enabled("stock", True)
 		self.assertTrue(frappe.db.exists("Property Setter", {"doc_type": "Item", "field_name": "safety_stock"}))
 		self.assertEqual(get_selling_setting("dn_required"), "Yes")
+
+
+def get_feature_row(feature: str):
+	return next(row for row in frappe.get_single("A La Carte Settings").features if row.feature == feature)
+
+
+class TestSettingsMenu(IntegrationTestCase):
+	def setUp(self):
+		turn_every_feature_on()
+
+	def tearDown(self):
+		turn_every_feature_on()
+
+	def test_a_customized_field_is_counted_on_the_card_until_the_feature_is_back(self):
+		frappe.make_property_setter(
+			{"doctype": "Item", "fieldname": "safety_stock", "property": "hidden", "value": "0"},
+			is_system_generated=False,
+		)
+
+		set_feature_enabled("stock", False)
+		self.assertEqual(get_feature_row("stock").kept_customized, 1)
+
+		sync_and_reconcile()
+		self.assertEqual(get_feature_row("stock").kept_customized, 1)
+
+		set_feature_enabled("stock", True)
+		self.assertEqual(get_feature_row("stock").kept_customized, 0)
+
+	def test_the_card_knows_a_feature_is_in_use_before_it_is_hidden(self):
+		frappe.get_doc({"doctype": "Project", "project_name": "Acme rollout"}).insert(ignore_permissions=True)
+		settings = frappe.get_single("A La Carte Settings")
+		settings.run_method("onload")
+
+		self.assertIn("projects", settings.get_onload().in_use)
+		# No transaction tells whether the books are kept here, so it never asks.
+		self.assertNotIn("accounting", settings.get_onload().in_use)
+
+	def test_the_card_counts_what_a_feature_hides(self):
+		hides = json.loads(get_feature_row("stock").hides)
+		self.assertGreater(hides["fields"], 0)
+		self.assertGreater(hides["reports"], 0)
+		self.assertGreater(hides["menu_entries"], 0)
+
+	def test_reconcile_reports_its_progress_up_to_the_end(self):
+		with patch("frappe.publish_realtime") as publish_realtime:
+			set_feature_enabled("stock", False)
+
+		published = [
+			call.args[1]["percent"] for call in publish_realtime.call_args_list if call.args[0] == Progress.EVENT
+		]
+		self.assertEqual(published[-1], 100)
+		self.assertEqual(published, sorted(published))
+		self.assertGreater(len(published), 2)
 
 
 STOCK_VALUE_ON_HOME = "number_card|Total Stock Value"

@@ -11,8 +11,6 @@ const MENU_STYLE = `
 .alc-card.is-off .alc-card-icon, .alc-card.is-off .alc-card-title { opacity: 0.5; }
 .alc-card.is-busy { opacity: 0.6; pointer-events: none; }
 .alc-card.is-blocked { cursor: default; }
-.alc-card.is-blocked .alc-switch { opacity: 0.4; }
-.alc-card.is-blocked .alc-switch input { cursor: default; }
 .alc-card-icon {
 	flex: none; display: grid; place-items: center; width: 36px; height: 36px;
 	border-radius: var(--border-radius-md); background: var(--control-bg); color: var(--text-color);
@@ -23,16 +21,7 @@ const MENU_STYLE = `
 .alc-card-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .alc-card-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text-light); font-size: var(--text-xs); }
 .alc-card-status .es-spinner { width: 12px; height: 12px; }
-.alc-switch { position: relative; flex: none; width: 32px; height: 18px; margin-top: 2px; }
-.alc-switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.alc-switch-track { position: absolute; inset: 0; border-radius: var(--border-radius-full); background: var(--gray-300); transition: background 0.15s; }
-.alc-switch-track::after {
-	content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
-	background: var(--white, #fff); box-shadow: var(--shadow-sm); transition: transform 0.15s;
-}
-.alc-switch input:checked + .alc-switch-track { background: var(--gray-900); }
-.alc-switch input:checked + .alc-switch-track::after { transform: translateX(14px); }
-.alc-switch input:focus-visible + .alc-switch-track { outline: 2px solid var(--gray-500); outline-offset: 2px; }
+.alc-card .switch-control { flex: none; margin-top: 2px; }
 `;
 
 frappe.ui.form.on("A La Carte Settings", {
@@ -77,9 +66,11 @@ function feature_card(frm, row) {
 			${dependency_badges(frm, row)}
 			<span class="alc-card-status">${frappe.utils.escape_html(status)}</span>
 		</span>
-		<span class="alc-switch">
-			<input type="checkbox" aria-label="${title}" ${is_on ? "checked" : ""} ${blocked_by.length ? "disabled" : ""}>
-			<span class="alc-switch-track"></span>
+		<span class="switch-control">
+			<span class="input-area">
+				<input type="checkbox" role="switch" aria-label="${title}" ${is_on ? "checked" : ""} ${blocked_by.length ? "disabled" : ""}>
+			</span>
+			<span class="switch-visual" aria-hidden="true"><span class="switch-thumb"></span></span>
 		</span>
 	</label>`);
 

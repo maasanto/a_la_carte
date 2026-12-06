@@ -1,5 +1,5 @@
 title: Stock
-description: Warehouses, stock levels, deliveries and goods receipts. Turn it off if you only sell services.
+description: Warehouses, stock levels, shipping, deliveries and goods receipts. Turn it off if you only sell services.
 icon: package
 sequence: 10
 in_use_when: Stock Ledger Entry
@@ -14,45 +14,67 @@ hide_links_to:
   - Material Request Item
   - Pick List
   - Pick List Item
+  - Shipping Rule
+  - Incoterm
+  - Blanket Order
 
 doctypes:
   Item:
     set:
       is_stock_item: {default: "0"}
-    hide: [is_stock_item, safety_stock]
-  Item Default: {}
+    hide: [is_stock_item, safety_stock, weight_per_unit, weight_uom]
+  # Only purchases of stock items book these.
+  Item Default:
+    hide:
+      - purchase_expense_account
+      - vf_purchase_expense_account
+      - purchase_expense_contra_account
+      - vf_purchase_expense_contra_account
+      - expenses_added_to_stock_account
+      - vf_expenses_added_to_stock_account
+      - expenses_added_to_stock_contra_account
+      - vf_expenses_added_to_stock_contra_account
+      - purchase_price_variance_account
+  Quotation:
+    hide: [shipping_section, shipping_address_section, total_net_weight]
   Quotation Item:
-    hide: [stock_uom, stock_qty, available_quantity_section, stock_uom_rate, item_balance]
-  Sales Order: {}
+    hide: [stock_uom, stock_qty, available_quantity_section, stock_uom_rate, item_balance, item_weight_details, against_blanket_order, blanket_order_rate]
+  Sales Order:
+    hide: [shipping_section, shipping_address_column, total_net_weight]
   Sales Order Item:
-    hide: [projected_qty, actual_qty, ordered_qty, picked_qty]
+    hide: [projected_qty, actual_qty, ordered_qty, picked_qty, item_weight_details, against_blanket_order, blanket_order_rate]
   Delivery Note: {}
   Delivery Note Item:
     set:
       conversion_factor: {default: "1"}
     hide: [conversion_factor, stock_qty_sec_break, available_qty_section]
   Sales Invoice:
-    hide: [update_stock]
+    hide: [update_stock, shipping_section, shipping_address_section, total_net_weight]
   Sales Invoice Item:
     set:
       conversion_factor: {default: "1"}
-    hide: [stock_uom, conversion_factor, stock_qty, use_serial_batch_fields, allow_zero_valuation_rate, actual_batch_qty, actual_qty]
-  Purchase Order: {}
+    hide: [stock_uom, conversion_factor, stock_qty, use_serial_batch_fields, allow_zero_valuation_rate, actual_batch_qty, actual_qty, section_break_18]
+  Supplier Quotation:
+    hide: [shipping_section, shipping_address_section, total_net_weight]
+  Supplier Quotation Item:
+    hide: [item_weight_details]
+  Purchase Order:
+    hide: [shipping_section, dispatch_address, dispatch_address_display, shipping_address, shipping_address_display, total_net_weight]
   Purchase Order Item:
     set:
       conversion_factor: {default: "1"}
-    hide: [warehouse_and_reference, conversion_factor, stock_qty]
+    hide: [warehouse_and_reference, conversion_factor, stock_qty, item_weight_details, against_blanket_order, blanket_order_rate]
   Purchase Receipt: {}
   Purchase Receipt Item:
     set:
       conversion_factor: {default: "1"}
     hide: [conversion_factor, tracking_section, stock_uom_rate, return_qty_from_rejected_warehouse, section_break_45, section_break_3vxt]
   Purchase Invoice:
-    hide: [update_stock]
+    hide: [update_stock, shipping_section, company_shipping_address_section, total_net_weight]
   Purchase Invoice Item:
     set:
       conversion_factor: {default: "1"}
-    hide: [conversion_factor, warehouse_section, section_break_rqbe]
+    hide: [conversion_factor, warehouse_section, section_break_rqbe, item_weight_details]
 
 # Values of Single doctypes, restored when the feature is turned back on.
 settings:
@@ -69,6 +91,7 @@ settings_if_present:
 # Kept out of the search bar, global search and reports while the feature is off.
 search:
   modules: [Stock]
+  doctypes: [Shipping Rule, Incoterm, Blanket Order]
   # Stock reports that other modules ship.
   reports: [Available Stock for Packing Items, Delivered Items To Be Billed, Project wise Stock Tracking]
   keep:

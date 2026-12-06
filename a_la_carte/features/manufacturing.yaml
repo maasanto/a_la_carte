@@ -15,6 +15,8 @@ hide_links_to:
 doctypes:
   Item:
     hide: [allow_alternative_item]
+  Item Default:
+    hide: [manufacturing_variance_account]
   Sales Order Item:
     hide: [planned_qty, production_plan_qty, work_order_qty]
   Material Request Item: {}

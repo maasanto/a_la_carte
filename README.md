@@ -28,7 +28,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 |---|---|
 | Stock | Warehouses, batches and serial numbers on every transaction, shipping (addresses, rules, incoterms, weights), blanket orders, the Stock module and its entries in every module sidebar. New items are not stock items and service orders no longer wait for a delivery. |
 | Manufacturing | BOMs, work orders and production plans on items and orders, and the Manufacturing module. Off whenever Stock is off. |
-| Buying | The purchasing tab and defaults on items, the cost price and gross profit on sales lines, drop shipping, and the Buying module. |
+| Buying | The purchasing tab and default supplier on items, the cost price and gross profit on sales lines, drop shipping, and the Buying module. |
 | Quality | Quality inspections on items, receipts and deliveries, and the Quality module. Off whenever Stock is off. |
 | Assets | Fixed asset fields on items and invoices, and the Assets module. Off whenever Accounting details is off. |
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |

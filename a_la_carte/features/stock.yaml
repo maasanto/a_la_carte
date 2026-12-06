@@ -23,7 +23,18 @@ doctypes:
     set:
       is_stock_item: {default: "0"}
     hide: [is_stock_item, safety_stock, weight_per_unit, weight_uom]
-  Item Default: {}
+  # Only purchases of stock items book these.
+  Item Default:
+    hide:
+      - purchase_expense_account
+      - vf_purchase_expense_account
+      - purchase_expense_contra_account
+      - vf_purchase_expense_contra_account
+      - expenses_added_to_stock_account
+      - vf_expenses_added_to_stock_account
+      - expenses_added_to_stock_contra_account
+      - vf_expenses_added_to_stock_contra_account
+      - purchase_price_variance_account
   Quotation:
     hide: [shipping_section, shipping_address_section, total_net_weight]
   Quotation Item:

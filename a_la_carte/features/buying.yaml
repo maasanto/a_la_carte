@@ -1,5 +1,5 @@
 title: Buying
-description: Supplier quotations, purchase orders, purchase defaults on items and the cost price behind margins. Purchase invoices stay available in Accounts.
+description: Supplier quotations, purchase orders, the purchasing tab and default supplier on items and the cost price behind margins. Purchase invoices stay available in Accounts.
 icon: shopping-cart
 sequence: 30
 in_use_when: Purchase Order
@@ -7,8 +7,9 @@ in_use_when: Purchase Order
 doctypes:
   Item:
     hide: [purchasing_tab]
+  # The rest of Purchase Defaults books purchase invoices, which stay on without Buying.
   Item Default:
-    hide: [purchase_defaults]
+    hide: [default_supplier, vf_default_supplier]
   Quotation Item:
     hide: [gross_profit]
     # Dokos only: cost and margin calculation.

@@ -34,6 +34,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
 | Legacy CRM | ERPNext's built-in leads, prospects and opportunities on customers, quotations and issues, and the CRM module. For sites using Frappe CRM, another CRM, or none. |
 | Projects | The project, task and timesheet on sales, purchase, stock and payment documents, the timesheets on sales invoices, and the Projects module. |
+| Multi-currency | The transaction currency and exchange rates on quotations, orders, deliveries, receipts, invoices and payments, the company-currency copy of every amount, and currency exchange rates in search. For companies that only trade in their own currency. |
 
 Some features need another one. An arrow reads "turning this off also hides that":
 
@@ -45,6 +46,7 @@ graph LR
 	quality[Quality]
 	crm[Legacy CRM]
 	projects[Projects]
+	multi_currency[Multi-currency]
 ```
 
 ### Compatibility
@@ -72,7 +74,7 @@ Each feature is a YAML file in `a_la_carte/features/`. It names the fields to hi
 - `settings_if_present` does the same for the values under `settings`: a setting a fork or an older release does not ship is set where it exists.
 - `buttons` names, per form, the English labels of the buttons that create or fetch the feature's documents, such as Create > Delivery Note on a Sales Order. They are dropped in any group, and only buttons the form's own script adds can be named.
 
-The tests fail when a feature names a field, setting, dock entry, sidebar item, form or button label that does not exist, or hides a mandatory field without a default. Run them after every upgrade:
+The tests fail when a feature names a field, setting, dock entry, sidebar item, form or button label that does not exist, or hides a mandatory field without giving it a default or making it optional (`reqd: "0"` under `set`, for values ERPNext's code always fills). Run them after every upgrade:
 
 ```
 bench --site <site> run-tests --app a_la_carte

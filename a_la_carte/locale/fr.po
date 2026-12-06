@@ -1,0 +1,322 @@
+# French translations for À la carte.
+# Copyright (C) 2026 Antoine Maas
+# This file is distributed under the same license as the À la carte project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: À la carte VERSION\n"
+"Report-Msgid-Bugs-To: antoine.maas@gmail.com\n"
+"POT-Creation-Date: 2026-12-06 17:37+0009\n"
+"PO-Revision-Date: 2026-12-06 17:37+0009\n"
+"Last-Translator: antoine.maas@gmail.com\n"
+"Language: fr\n"
+"Language-Team: antoine.maas@gmail.com\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#. Name of a DocType
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:82
+msgid "A La Carte Change"
+msgstr "Modification À la carte"
+
+#. Name of a DocType
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:79
+msgid "A La Carte Feature"
+msgstr "Fonctionnalité À la carte"
+
+#. Name of a DocType
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.json:39
+msgid "A La Carte Settings"
+msgstr "Paramètres À la carte"
+
+#. Description of a DocType
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:5
+msgid "A value a turned-off feature set, and the value it replaced"
+msgstr "Une valeur définie par une fonctionnalité désactivée, et la valeur qu'elle a remplacée"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:139
+#, python-brace-format
+msgid "Also hides {0}"
+msgstr "Masque aussi {0}"
+
+#. Label of the attribute (Data) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:59
+msgid "Attribute"
+msgstr "Attribut"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:192
+msgid "Bringing it back…"
+msgstr "Réaffichage…"
+
+#. Description of the 'Kept Customized' (Int) field in DocType 'A La Carte
+#. Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:67
+msgid "Changes left out because an admin had already customised their target."
+msgstr "Modifications non appliquées, car un administrateur avait déjà personnalisé leur cible."
+
+#. Description of the 'Requires' (Data) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:46
+msgid "Comma-separated features this one needs. It is off while any of them is off."
+msgstr "Fonctionnalités requises, séparées par des virgules. Celle-ci reste désactivée tant que l'une d'elles l'est."
+
+#. Option for the 'Kind' (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:33
+msgid "Dashboard Row"
+msgstr "Ligne de tableau de bord"
+
+#. Label of the description (Small Text) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:36
+msgid "Description"
+msgstr "Description"
+
+#. Option for the 'Kind' (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:33
+msgid "Dock"
+msgstr "Dock"
+
+#. Description of the 'Hidden From Search' (JSON) field in DocType 'A La Carte
+#. Settings'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.json:26
+msgid "Doctypes, reports, pages and workspaces of the features turned off, kept out of the search bar"
+msgstr "Doctypes, rapports, pages et espaces de travail des fonctionnalités désactivées, exclus de la barre de recherche"
+
+#. Label of the enabled (Check) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:23
+msgid "Enabled"
+msgstr "Activé"
+
+#. Label of the feature (Data) field in DocType 'A La Carte Change'
+#. Label of the title (Data) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:23
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:29
+msgid "Feature"
+msgstr "Fonctionnalité"
+
+#. Label of the feature (Data) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:55
+msgid "Feature Key"
+msgstr "Clé de la fonctionnalité"
+
+#. Label of the features (Table) field in DocType 'A La Carte Settings'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.json:22
+msgid "Features"
+msgstr "Fonctionnalités"
+
+#. Description of the 'Previous Value' (Small Text) field in DocType 'A La
+#. Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:70
+msgid "For a global search change, the order of global search when the doctype was unlisted. For a block, the block and where it stood"
+msgstr "Pour une modification de la recherche globale, l'ordre de la recherche globale au moment où le doctype a été retiré. Pour un bloc, le bloc et son emplacement"
+
+#. Option for the 'Kind' (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:33
+msgid "Global Search"
+msgstr "Recherche globale"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:74
+msgid "Hidden"
+msgstr "Masqué"
+
+#. Label of the hidden_from_search (JSON) field in DocType 'A La Carte
+#. Settings'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.json:30
+msgid "Hidden From Search"
+msgstr "Exclus de la recherche"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:71
+#, python-brace-format
+msgid "Hidden while {0} is off"
+msgstr "Masqué tant que {0} est désactivé"
+
+#. Label of the hides (Code) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:63
+msgid "Hides"
+msgstr "Masque"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:109
+#, python-brace-format
+msgid "Hides {0}"
+msgstr "Masque {0}"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:192
+msgid "Hiding…"
+msgstr "Masquage…"
+
+#. Label of the icon (Data) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:42
+msgid "Icon"
+msgstr "Icône"
+
+#. Label of the kept_customized (Int) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:70
+msgid "Kept Customized"
+msgstr "Personnalisations conservées"
+
+#. Label of the kind (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:32
+msgid "Kind"
+msgstr "Type"
+
+#. Label of the menu (HTML) field in DocType 'A La Carte Settings'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.json:16
+msgid "Menu"
+msgstr "Menu"
+
+#: a_la_carte/sidebar_layers.py:67
+msgid "Name the sidebar to customize."
+msgstr "Indiquez la barre latérale à personnaliser."
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:133
+#, python-brace-format
+msgid "Needs {0}"
+msgstr "Nécessite {0}"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:73
+msgid "On the menu"
+msgstr "Au menu"
+
+#. Option for the 'Kind' (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:33
+msgid "Onboarding Step"
+msgstr "Étape d'onboarding"
+
+#: a_la_carte/public/js/search_filter.js:26
+#, python-brace-format
+msgid "Open {0} Workspace"
+msgstr "Ouvrir l'espace de travail {0}"
+
+#. Description of a DocType
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.json:4
+msgid "Pick the parts of ERPNext this company uses. Nothing is deleted: turn a feature back on and everything reappears."
+msgstr "Choisissez les parties d'ERPNext utilisées par cette société. Rien n'est supprimé : réactivez une fonctionnalité et tout réapparaît."
+
+#. Label of the previous_value (Small Text) field in DocType 'A La Carte
+#. Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:73
+msgid "Previous Value"
+msgstr "Valeur précédente"
+
+#. Option for the 'Kind' (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:33
+msgid "Property"
+msgstr "Propriété"
+
+#. Option for the 'Kind' (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:33
+msgid "Record"
+msgstr "Enregistrement"
+
+#. Label of the reference_doctype (Link) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:42
+msgid "Reference DocType"
+msgstr "DocType de référence"
+
+#. Label of the requires (Data) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:49
+msgid "Requires"
+msgstr "Nécessite"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:116
+msgid "See changes"
+msgstr "Voir les modifications"
+
+#. Option for the 'Kind' (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:33
+msgid "Setting"
+msgstr "Paramètre"
+
+#. Option for the 'Kind' (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:33
+msgid "Sidebar"
+msgstr "Barre latérale"
+
+#. Name of a role
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:88
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.json:45
+msgid "System Manager"
+msgstr "Administrateur système"
+
+#. Label of the target (Data) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:52
+msgid "Target"
+msgstr "Cible"
+
+#. Description of the 'Target' (Data) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:48
+msgid "The field for a property or a setting, the app for a dock entry, the sidebar for a sidebar item, the record for a record value, the doctype for global search, the workspace or dashboard for a block"
+msgstr "Le champ pour une propriété ou un paramètre, l'application pour une entrée du dock, la barre latérale pour un élément de barre latérale, l'enregistrement pour une valeur d'enregistrement, le doctype pour la recherche globale, l'espace de travail ou le tableau de bord pour un bloc"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:175
+#, python-brace-format
+msgid "This site already has transactions in {0}. They are kept, and reappear once turned back on. Hide anyway?"
+msgstr "Ce site contient déjà des transactions dans {0}. Elles sont conservées et réapparaissent une fois la fonctionnalité réactivée. Masquer quand même ?"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:53
+msgid "Turn off what this company does not use. Nothing is deleted: turn a feature back on and everything reappears."
+msgstr "Désactivez ce que cette société n'utilise pas. Rien n'est supprimé : réactivez une fonctionnalité et tout réapparaît."
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:140
+#, python-brace-format
+msgid "Turning {0} off also hides {1}"
+msgstr "Désactiver {0} masque aussi {1}"
+
+#. Label of the value (Data) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:66
+msgid "Value"
+msgstr "Valeur"
+
+#. Description of the 'Hides' (Code) field in DocType 'A La Carte Feature'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_feature/a_la_carte_feature.json:60
+msgid "What turning the feature off hides, counted by kind, as JSON."
+msgstr "Ce que la désactivation de la fonctionnalité masque, compté par type, au format JSON."
+
+#. Option for the 'Kind' (Select) field in DocType 'A La Carte Change'
+#: a_la_carte/a_la_carte/doctype/a_la_carte_change/a_la_carte_change.json:33
+msgid "Workspace Block"
+msgstr "Bloc d'espace de travail"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:98
+#, python-brace-format
+msgid "{0} fields"
+msgstr "{0} champs"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:112
+#, python-brace-format
+msgid "{0} fields kept, already customized"
+msgstr "{0} champs conservés, déjà personnalisés"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:134
+#, python-brace-format
+msgid "{0} is hidden while {1} is off"
+msgstr "{0} est masqué tant que {1} est désactivé"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.py:63
+#, python-brace-format
+msgid "{0} is not a feature of À la carte."
+msgstr "{0} n'est pas une fonctionnalité d'À la carte."
+
+#: a_la_carte/sidebar_layers.py:64
+#, python-brace-format
+msgid "{0} is not a sidebar."
+msgstr "{0} n'est pas une barre latérale."
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:102
+#, python-brace-format
+msgid "{0} menu entries"
+msgstr "{0} entrées de menu"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:101
+#, python-brace-format
+msgid "{0} notifications"
+msgstr "{0} notifications"
+
+#: a_la_carte/a_la_carte/doctype/a_la_carte_settings/a_la_carte_settings.js:100
+#, python-brace-format
+msgctxt "Report pages"
+msgid "{0} reports"
+msgstr "{0} rapports"
+

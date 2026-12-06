@@ -5,9 +5,9 @@ from frappe.tests import IntegrationTestCase
 from a_la_carte.a_la_carte.doctype.a_la_carte_settings.a_la_carte_settings import set_feature_enabled
 from a_la_carte.tests.test_a_la_carte import turn_every_feature_on
 
-# Quality stays when Stock is off, but Quality Inspection is a Stock doctype.
-STAYING_ONBOARDING = "Quality Onboarding"
-STEP_INTO_STOCK = "Create Quality Inspection"
+# No onboarding ERPNext ships outside Stock's dependents has a step into a Stock doctype, so setUp adds one.
+STAYING_ONBOARDING = "Selling Onboarding"
+STEP_INTO_STOCK = "Example Delivery Note Step"
 
 
 def is_shown(onboarding: str) -> bool:
@@ -31,6 +31,17 @@ class TestOnboarding(IntegrationTestCase):
 	def setUp(self):
 		self.enterContext(self.change_settings("System Settings", {"enable_onboarding": 1}))
 		turn_every_feature_on()
+		frappe.get_doc(
+			{
+				"doctype": "Onboarding Step",
+				"__newname": STEP_INTO_STOCK,
+				"title": STEP_INTO_STOCK,
+				"action": "Go to Page",
+				"path": "desk/delivery-note",
+			}
+		).insert()
+		onboarding = frappe.get_doc("Module Onboarding", STAYING_ONBOARDING)
+		onboarding.append("steps", {"step": STEP_INTO_STOCK}).db_insert()
 
 	def tearDown(self):
 		"""Onboarding progress is site-wide: a step one test skipped would finish another's onboarding."""

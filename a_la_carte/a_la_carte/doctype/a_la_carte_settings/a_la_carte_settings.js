@@ -12,8 +12,6 @@ const MENU_STYLE = `
 .alc-card.is-busy { pointer-events: none; }
 .alc-card.is-busy .alc-card-icon, .alc-card.is-busy .alc-switch, .alc-card.is-busy .alc-card-description { opacity: 0.6; }
 .alc-card.is-blocked { cursor: default; }
-.alc-card.is-blocked .alc-switch { opacity: 0.4; }
-.alc-card.is-blocked .alc-switch input { cursor: default; }
 .alc-card-icon {
 	flex: none; display: grid; place-items: center; width: 36px; height: 36px;
 	border-radius: var(--border-radius-md); background: var(--control-bg); color: var(--text-color);
@@ -23,6 +21,8 @@ const MENU_STYLE = `
 .alc-card-description { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
 .alc-card-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .alc-card-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text-light); font-size: var(--text-xs); }
+.alc-card-status .es-spinner { width: 12px; height: 12px; }
+.alc-card .switch-control { flex: none; margin-top: 2px; }
 .alc-card-footprint { color: var(--text-light); font-size: var(--text-xs); }
 .alc-card-footprint a { color: var(--text-muted); text-decoration: underline; }
 .alc-progress { display: block; width: 100%; height: 6px; margin-top: 4px; border-radius: var(--border-radius-full); background: var(--gray-200); overflow: hidden; }
@@ -82,9 +82,11 @@ function feature_card(frm, row) {
 			${footprint(row, is_on)}
 			<span class="alc-card-status">${frappe.utils.escape_html(status)}</span>
 		</span>
-		<span class="alc-switch">
-			<input type="checkbox" aria-label="${title}" ${is_on ? "checked" : ""} ${blocked_by.length ? "disabled" : ""}>
-			<span class="alc-switch-track"></span>
+		<span class="switch-control">
+			<span class="input-area">
+				<input type="checkbox" role="switch" aria-label="${title}" ${is_on ? "checked" : ""} ${blocked_by.length ? "disabled" : ""}>
+			</span>
+			<span class="switch-visual" aria-hidden="true"><span class="switch-thumb"></span></span>
 		</span>
 	</label>`);
 

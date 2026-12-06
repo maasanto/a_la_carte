@@ -34,6 +34,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
 | Legacy CRM | ERPNext's built-in leads, prospects and opportunities on customers, quotations and issues, and the CRM module. For sites using Frappe CRM, another CRM, or none. |
 | Projects | The project, task and timesheet on sales, purchase, stock and payment documents, the timesheets on sales invoices, and the Projects module. |
+| Sales extras | Pricing rules, promotional schemes, coupon codes, loyalty programs, sales partners, the sales team and commissions on customers, items and sales documents, with their reports. For sites selling at list price without intermediaries. |
 | Multi-currency | The transaction currency and exchange rates on quotations, orders, deliveries, receipts, invoices and payments, the company-currency copy of every amount, and currency exchange rates in search. For companies that only trade in their own currency. |
 | Support | Issues, service level agreements, warranty claims, maintenance schedules and visits, the issue on tasks, the maintenance buttons on sales orders and invoices, and the Support and Maintenance modules. |
 
@@ -47,6 +48,7 @@ graph LR
 	buying[Buying]
 	crm[Legacy CRM]
 	projects[Projects]
+	sales_extras[Sales extras]
 	multi_currency[Multi-currency]
 	support[Support]
 ```

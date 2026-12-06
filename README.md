@@ -34,6 +34,7 @@ ERPNext does a lot. A consulting firm still sees warehouses, batches and deliver
 | Accounting details | Income and expense accounts on each line, deferred revenue and expense, opening entries and the company's default accounts. |
 | Legacy CRM | ERPNext's built-in leads, prospects and opportunities on customers, quotations and issues, and the CRM module. For sites using Frappe CRM, another CRM, or none. |
 | Projects | The project, task and timesheet on sales, purchase, stock and payment documents, the timesheets on sales invoices, and the Projects module. |
+| Support | Issues, service level agreements, warranty claims, maintenance schedules and visits, the issue on tasks, the maintenance buttons on sales orders and invoices, and the Support and Maintenance modules. |
 
 Some features need another one. An arrow reads "turning this off also hides that":
 
@@ -45,6 +46,7 @@ graph LR
 	buying[Buying]
 	crm[Legacy CRM]
 	projects[Projects]
+	support[Support]
 ```
 
 ### Compatibility
